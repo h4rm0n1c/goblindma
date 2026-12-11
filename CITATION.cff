@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it with these metadata.
+type: software
+title: "GoblinDMA"
+abstract: "PCIe DMA engine, DDR line fabric and Linux user-space library for Stratix V, developed for the X930613-001 card (experimental)"
+authors:
+  - alias: "h4rm0n1c"
+repository-code: https://github.com/h4rm0n1c/goblindma
+license:
+  - BSD-2-Clause
+  - CC-BY-4.0
+  - CERN-OHL-P-2.0
+keywords:
+  - "Stratix V"
+  - "PCIe"
+  - "DMA"
+  - "DDR3"
+version: 0.1.0
+date-released: 2026-12-12

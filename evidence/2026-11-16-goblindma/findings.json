@@ -1,0 +1,237 @@
+{
+ "date": "2026-11-16",
+ "scope": "GoblinDMA, our own Gen3 x8 DMA engine replacing Intel's AVMM DMA: first runs, throughput, reset robustness, ECC over PCIe, DDR stall and duplex measurements, and the lessons",
+ "host": {
+  "root_port": "0000:00:03.0",
+  "endpoint": "0000:02:00.0",
+  "binding": "vfio-pci",
+  "bar_access": "single aligned 32-bit loads and stores only"
+ },
+ "platform_fit_0CzORQ": {
+  "alms": "19,566 / 172,600",
+  "ram_blocks": "326 / 2,014",
+  "dsp": "0 / 1,590",
+  "source": "build/catapult-diag.0CzORQ/project/catapult_diag.fit.summary in the development tree",
+  "sha256": "c4f492b51423b9ea93dcfd530173db09c2e606b3b984de25d128ff5aae128ee3"
+ },
+ "images": [
+  {
+   "name": "C2YqM3",
+   "sof_sha256": "8ebdf073f4b5f79494e265471ea2e4b3de1ee9b0fef67a7651dada634d0ea350",
+   "build": "first GoblinDMA platform image; Intel AVMM DMA removed; HIP Avalon-ST 256 on X0",
+   "timing": "setup +0.275 ns, hold +0.035 ns",
+   "outcome": "loaded 2026-11-14; first DMA and sweep"
+  },
+  {
+   "name": "1HNa59",
+   "sof_sha256": "2c13e4769fb86d60ea7d64d8b45f61232c2af4f303e197be85f986690f0788fc",
+   "build": "data-mover streaming fix",
+   "timing": "setup +0.130 ns, hold +0.020 ns",
+   "outcome": "loaded 2026-11-14; throughput raised"
+  },
+  {
+   "name": "dJwMgh",
+   "sof_sha256": "4436b9968207224087a73b3a33b25ba1b6a218faf611fcd7b1407bed1b32e320",
+   "build": "v1.5 lifecycle and reset hardening",
+   "timing": "met",
+   "outcome": "loaded 2026-11-15; DMA passes; reset trial failed at rounds 21 and 51"
+  },
+  {
+   "name": "IOBGSs",
+   "sof_sha256": "124d670eb962875d10b826db1e405e683a884e3181f6f4b3d0b5f14f5e7d2829",
+   "build": "C2H drain fix plus DDR guard timing fix",
+   "timing": "setup +0.128 ns",
+   "outcome": "loaded 2026-11-15; 60-round reset trial passes"
+  },
+  {
+   "name": "obpVMG",
+   "sof_sha256": "7218719a05dc99d75b44ef808688336614a77fcac3496bfeb691d3e723c49a36",
+   "build": "registered EMIF command stage",
+   "timing": "setup +0.275, hold +0.041, removal +0.078 ns",
+   "outcome": "loaded 2026-11-15; reset trial passes"
+  },
+  {
+   "name": "0CzORQ",
+   "sof_sha256": "2e756c7974799ea2d3216f790316e17a5843140549bb9607647a4419c7137e7b",
+   "build": "control-plane fixes, no EMIF JTAG masters, DDR ECC CSRs on GoblinDMA BAR2 0x054-0x068",
+   "timing": "setup +0.275, hold +0.029, recovery +0.699, removal +0.077 ns; timing audit 0 warnings",
+   "outcome": "loaded 2026-11-15; current image; all results below that name it"
+  }
+ ],
+ "card_trials": [
+  {
+   "id": "goblindma-first-dma",
+   "label": "CONFIRMED",
+   "image": "C2YqM3",
+   "what": "Volatile JTAG load, inspect, 4 KiB live round trip, then a 4 KiB-descriptor size sweep",
+   "result": "Gen3 x8 held 240/240 samples; 4 KiB host to DDR and back identical; sweep 16 MiB at 4 KiB descriptors (card figure omitted) h2c / c2h; AER and kernel log unchanged",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "dd0eeb57e1023c8d560c2d16141b788f34f2c848189cf1949202f67f6d72454b",
+     "note": "load record"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "9d8a9c790f9ba8a69227e3bf39289f2b75a4a93aaad8a3cf7b40dc80e89ef4a4",
+     "note": "session hashes"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-data-mover-fix",
+   "label": "CONFIRMED",
+   "image": "1HNa59",
+   "what": "Same sweep after the 200 MHz data-mover streaming fix",
+   "result": "All sizes pass with identical data; 16 MiB with large descriptors reaches (card figure omitted)",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "0665b5a2a441b9598c3b0e00a388bd926cf304d2af0cce629faccb383b981cbd",
+     "note": "load record"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "58013dba09d2a6b5aec075ea5d7e826f3d0c13499cfa6126f9943443caa83a1d",
+     "note": "sweep log"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-reset-trial-fault",
+   "label": "CONFIRMED",
+   "image": "dJwMgh",
+   "what": "60-round reset trial: channel and engine resets under two-channel load",
+   "result": "Failed at round 21, then at round 51 in a second run: channel 1 DDR watchdog fault (code 4, state S_DATA); each failure needed a bus reset",
+   "cause": "The C2H drain ignored a DDR line read that was offered but not yet accepted; the line port then took an uncounted read. Engine bench phase 8i reproduces the fault on the unfixed RTL.",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "2aac5b0ee91a142536e48936239aca9b6067d78e62d8e34c7909a2836db96315",
+     "note": "session record"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "61778afd8832e8d8ddf596873953a84a439fb5603b02ede381b5ac30f1a6912f",
+     "note": "second trial and decode"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-reset-trial-pass",
+   "label": "CONFIRMED",
+   "image": "IOBGSs, obpVMG, 0CzORQ",
+   "what": "60-round reset trial after the drain fix",
+   "result": "Each image: 60 rounds, 7,560 descriptors, every cookie completed or aborted, 0 faults, 0 quarantined, AER and kernel log unchanged",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "ac9bae97abff8e08f99e48a1350ff1143d0a5c301a416f2de1f089546efe3165",
+     "note": "IOBGSs"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "54944327aecd16e4f3d6d4c82999097f33b7891ebd59b2d6655b5275dd875582",
+     "note": "obpVMG"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "6531007825d673b0da09ad4d6f7a30a164979c0ad419dc1c1c3200a38d17a40f",
+     "note": "0CzORQ trial"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-throughput",
+   "label": "CONFIRMED",
+   "image": "0CzORQ",
+   "what": "16 MiB transfers, one direction at a time, descriptor sizes 4 KiB to 16 MiB, data compared, polled completions, 2 MiB host huge pages",
+   "result": "36/36 pass. Median MB/s h2c / c2h: 4 KiB 1222/1956, 64 KiB 2615/3482, 256 KiB 2795/3475, 1 MiB 2825/3468, 16 MiB 2850/3496",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "1c3c0671e4b3803cbf874cdf3ce4076ba3d91515a2bef0956ba2865db56513b0",
+     "note": "speed sweep"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "200b94ed6b3729b535347dffafd85a565fe2cc5e53e5411c426ea78e871882dc",
+     "note": "session record"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-ecc-over-pcie",
+   "label": "CONFIRMED",
+   "image": "0CzORQ",
+   "what": "DDR ECC controller CSRs read through GoblinDMA BAR2 0x054-0x068",
+   "result": "Control, config, DBE count 4 and last address 0x01ffefb6 equal the 2026-10-13 JTAG reading; DMA left the counts unchanged",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "b122a353e92831b2f1d2a4149bbd34ac922156670754cd6cf5083542e6c0e248",
+     "note": "inspect output"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-ddr-stall-split",
+   "label": "CONFIRMED",
+   "image": "0CzORQ",
+   "what": "Per-direction DDR stall counters, 12 one-direction runs",
+   "result": "Large descriptors lose 27.1 stall cycles per 4 KiB page h2c (19.9 fast path, 7.1 lease adapter) and 22.4 c2h; stall is 9.5-9.7 % of active cycles",
+   "interpretation": "INFERRED: the h2c stall explains about 89 % of its gap to the uncalibrated model; the c2h stall costs no throughput",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "6f57ae0fd561c2e8a0e771a1d993343193d329f70c808dab18cb9d29ccdf30cd",
+     "note": "session record"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "2e39e77a91d0a2c564827dbd3e1ba8c89939ce75e19827f3ee38a11a9d62f7b5",
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "goblindma-duplex",
+   "label": "CONFIRMED",
+   "image": "0CzORQ",
+   "what": "Both directions at once, 12 runs, both regions compared, card buffers in different or the same DDR bank",
+   "result": "12/12 data-correct. Per direction h2c / c2h: 4 KiB (card figure omitted); 1 MiB 1003-1097 (different bank), 785-851 (same bank). Nearly all stall is at the DDR fast path",
+   "interpretation": "INFERRED: the line arbiter alternates direction on every line, so the DRAM turns between read and write each time; under review",
+   "evidence": [
+    {
+     "local_path": "<archive>",
+     "sha256": "b6cab53664106f4c09f51a9d6fe5f8f9ed90aec14cdca8711d56126dad6980ed",
+     "note": "session record"
+    },
+    {
+     "local_path": "<archive>",
+     "sha256": "b0252ab45acfaa260b6533dd95875f490d3eecd341246514978ab31bf12f9c11",
+     "note": "runs"
+    }
+   ]
+  }
+ ],
+ "lessons": [
+  {
+   "label": "CONFIRMED",
+   "what": "Replacing Intel's AVMM DMA with our own engine gave timing margin at 250 MHz"
+  },
+  {
+   "label": "CONFIRMED",
+   "what": "Per-descriptor cost was 1.93 us h2c and 1.15 us c2h; use large descriptors, one per frame"
+  },
+  {
+   "label": "CONFIRMED",
+   "what": "2 MiB host huge pages changed nothing, so the IOMMU was not the limit"
+  },
+  {
+   "label": "CONFIRMED",
+   "what": "A drain that counts only accepted requests misses an offered request; reset under load exposed it on the card before simulation did"
+  }
+ ],
+ "excluded": "SOFs, Intel generated RTL, Qsys output, platform top level and factory flash"
+}
