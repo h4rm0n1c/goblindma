@@ -19,10 +19,10 @@ well the model reproduces v1.
 | --- | --- | --- |
 | Does the model reproduce v1 in simulation? | Yes: 28 configurations, worst residual 2.7 % (gate 5 %) | CONFIRMED against Verilator |
 | Does it reproduce the card? | 16 MiB: C2H +1.7 / +1.0 %, H2C +12.4 / +10.0 % uncalibrated. One **card-side** parameter brings H2C to −0.1 % (fit) and −0.1 % (holdout). No host-side parameter can do it (section 2.2) | CONFIRMED residuals; the parameter's mechanism is UNKNOWN |
-| What bounds a 256-bit Avalon-ST HIP? | (card figure omitted) at MPS 128 and 7.11 at MPS 256, per direction: a 128 B packet takes 5 beats | CONFIRMED arithmetic |
-| Can any design reach (card figure omitted) H2C in the `+perf` bench as written? | No. The bench's RX driver idles 25 % of cycles; its supply ceiling is 4.59 (MPS 128) and 4.90 (MPS 256) GB/s | CONFIRMED in source, ceiling from the model |
+| What bounds a 256-bit Avalon-ST HIP? | 6.40 GB/s at MPS 128 and 7.11 at MPS 256, per direction: a 128 B packet takes 5 beats | CONFIRMED arithmetic |
+| Can any design reach 5.5 GB/s H2C in the `+perf` bench as written? | No. The bench's RX driver idles 25 % of cycles; its supply ceiling is 4.59 (MPS 128) and 4.90 (MPS 256) GB/s | CONFIRMED in source, ceiling from the model |
 | Chosen v2 | 512-bit line-native engine on the 200 MHz AFI clock, a continuous (back-to-back) TX former in the 250 MHz edge, 64 reorder slots behind 32 tags, descriptor prefetch | design |
-| v2 predicted, simulation, steady state | C2H (card figure omitted) (MPS 128 / 256). H2C (card figure omitted) at 300-cycle latency with the RX idle removed; (card figure omitted) in the bench as written | model |
+| v2 predicted, simulation, steady state | C2H 6.40 / 7.11 GB/s (MPS 128 / 256). H2C 5.88 / 6.20 at 300-cycle latency with the RX idle removed; 4.56 / 4.88 in the bench as written | model |
 | v2 per-descriptor cost | 0.01 to 0.03 µs at 300-cycle latency (v1: 3.4 H2C, 1.4 C2H in the same bench) | model |
 
 ## 2. The gate: v1 reproduced
@@ -103,7 +103,7 @@ variant offers it; not used in v2).
 **Completion buffer and tags against host latency.** The Low preset holds
 773 × 16 B = 12,368 B of completion data and 195 headers (CONFIRMED,
 `ko_cpl_spc`). Reads whose completions have not arrived must fit, so
-throughput ≤ 12,368 B ÷ round-trip latency: (card figure omitted) at 0.64 µs, 10 at 1.2 µs,
+throughput ≤ 12,368 B ÷ round-trip latency: 19 GB/s at 0.64 µs, 10 at 1.2 µs,
 5.2 at 2.4 µs. v1 returns the reservation only when the tag is drained in
 order, which shortens that window further. 32 tags × 512 B = 16 KiB is a
 looser limit than the buffer at MRRS 512 and the tighter one at MRRS 256
@@ -130,7 +130,7 @@ Supply ceilings from the model, H2C GB/s:
 | 256-bit rows at 200 MHz, no bubbles | 6.40 | 6.40 | equals the ST bound at MPS 128 (no headroom), 10 % under it at MPS 256 |
 | Per-descriptor serial cost, latency 40 / 160 / 300 (bench host) | 1.33 / 2.30 / 3.42 µs | 0.33 / 0.81 / 1.37 µs | FETCH → DATA → CQ one at a time: H2C pays the host latency twice, C2H once |
 
-The card's fitted 1.9 µs (H2C) and (card figure omitted) µs (C2H) are this cost at the
+The card's fitted 1.9 µs (H2C) and 0.93 to 1.15 µs (C2H) are this cost at the
 host's latency: under calibration B the model reproduces the card's 4 KiB
 rates within 1.6 % (section 2.2).
 
@@ -195,20 +195,20 @@ Engine cycles are 5 ns, HIP cycles 4 ns.
 | DDR write (lease adapter) | 1 | — | — | 64 B/cycle less stalls |
 | C2H DDR read issue | 1 | — | 0 | 64 B/cycle less stalls |
 | Staging → packetiser → line FIFO | 1 | header in parallel | +1 for the CQ word | 64 B/cycle |
-| Edge TX former | 2 HIP beats | +1 HIP beat (header) | +1 HIP beat (CQ) | (card figure omitted) |
+| Edge TX former | 2 HIP beats | +1 HIP beat (header) | +1 HIP beat (CQ) | 6.40 / 7.11 GB/s |
 | Descriptor prefetch | — | — | 1 MRd per ≤ 8 descriptors, 4 cycles check | — |
 
 ### 4.5 Buffers
 
 | Buffer | Size | Reasoning | Cost |
 | --- | --- | --- | --- |
-| Reorder RAM | 64 × 512 B = 32 KiB | (card figure omitted) × 1.2 µs = 7.7 KiB in flight, plus out-of-order hold. Model peak: 25 slots with an in-order host at 200 cycles; the bench's random service fills all 64 at latency 40 ("no slot" in up to 9 % of cycles, rate still at the bench ceiling) and peaks at 42 at latency 300 | 14 M20K |
+| Reorder RAM | 64 × 512 B = 32 KiB | 6.4 GB/s × 1.2 µs = 7.7 KiB in flight, plus out-of-order hold. Model peak: 25 slots with an in-order host at 200 cycles; the bench's random service fills all 64 at latency 40 ("no slot" in up to 9 % of cycles, rate still at the bench ceiling) and peaks at 42 at latency 300 | 14 M20K |
 | Completion reservation | HIP's 12,368 B / 195 headers | sets the latency knee (section 5.2); the Balanced or High RX-buffer preset would move it (UNVERIFIED cost) | — |
 | TX line FIFO | 512 lines (M20K minimum depth) | needs 2 packets + crossing ≈ 16 lines; the rest is free elasticity | 13 M20K |
 | C2H staging | 16 lines, MLAB | one MPS 256 packet (4 lines) plus pipeline; whole packets leave it, so an error never strands half a packet in the crossing | ~260 ALMs |
 | H2C output FIFO | 16 lines, MLAB | RAM latency 3 + lease stage, read issue reserved against it | ~260 ALMs |
 | DDR read responses | lease adapter's 256-line FIFO (exists) | elasticity for DDR latency 8 to 37 cycles | existing |
-| Descriptor FIFO | 16 per channel, MLAB | (card figure omitted) × 1.2 µs ÷ 4 KiB = 2 descriptors ahead; 16 for margin | small |
+| Descriptor FIFO | 16 per channel, MLAB | 6.4 GB/s × 1.2 µs ÷ 4 KiB = 2 descriptors ahead; 16 for margin | small |
 
 ### 4.6 Descriptor prefetch and ordering rules
 
@@ -321,19 +321,19 @@ at 600.
 
 Not modelled and therefore UNKNOWN on the card: `tx_st_ready` and credit
 backpressure, how fast the host's memory absorbs writes, the host's
-completion size, both directions at once (they share the EMIF's (card figure omitted) and
+completion size, both directions at once (they share the EMIF's 12.8 GB/s and
 the TX stream), IOMMU effects at these rates.
 
 ## 6. Alternatives
 
 | | A: 512-bit engine at 200 MHz AFI (chosen) | B: 256-bit engine on 250 MHz coreclkout | C: 256-bit engine at 200 MHz, v1 with the bubbles removed |
 | --- | --- | --- | --- |
-| Engine capacity | (card figure omitted) | (card figure omitted) | (card figure omitted) |
+| Engine capacity | 12.8 GB/s | 8.0 GB/s | 6.4 GB/s |
 | Headroom over the ST bound, MPS 128 / 256 | 100 % / 80 % | 25 % / 12 % | 0 % / −10 % |
 | Model, C2H 128 / 256 | 6.40 / 7.11 | not modelled; 8.0 capacity is above the bound | 6.40 / 6.40 |
 | Model with the DDR stall of calibration A | 6.40 / 7.11 | not modelled; DDR sits behind a crossing with its own stalls | 5.00 / 5.00 |
 | Crossings | TX lines, events, records (as v1 plus width) | none to the HIP, but all DDR traffic and the lease handshake cross 250 ↔ 200: the old PCIe-clock line fabric again | as v1 |
-| Timing risk | 512-bit register-to-RAM paths at 5 ns: wide but shallow. Edge grows by a line-to-beat mux | every engine path at 4 ns next to the HIP. The platform closed coreclkout at +0.13 ns with only the thin edge there | lowest |
+| Timing risk | 512-bit register-to-RAM paths at 5 ns: wide but shallow. Edge grows by a line-to-beat mux | every engine path at 4 ns next to the HIP. The platform closed coreclkout at +0.13 ns with only the thin edge there; Intel's soft DMA never closed at 250 MHz on this card (CONFIRMED) | lowest |
 | Card rule "application off coreclkout" | kept | broken | kept |
 | Resources (estimate) | ~7.0–7.5k ALMs, ~29 M20K | similar logic, plus two 512-bit DDR crossings (~26 M20K) | ~5k ALMs, 23 M20K |
 | Verdict | chosen | rejected: timing and the card rule, for no throughput gain | rejected: no headroom, fails 6.0 at MPS 256 with any stall |
@@ -415,7 +415,7 @@ the check.
 | Step | Sweep | Prediction to confirm | Counters |
 | --- | --- | --- | --- |
 | 1 | v1 with the perf block only (optional, cheap) | H2C DDR-not-ready ≈ 38 cycles per page; lookups = pages | 8, 22 |
-| 2 | 16 MiB, descriptor 4 KiB to 16 MiB, both directions | C2H (card figure omitted) flat; H2C 6.4 (128 B completions) or 5.33 (64 B); per-descriptor cost < 0.05 µs | 1, 2, 16–18 |
+| 2 | 16 MiB, descriptor 4 KiB to 16 MiB, both directions | C2H 6.4 GB/s flat; H2C 6.4 (128 B completions) or 5.33 (64 B); per-descriptor cost < 0.05 µs | 1, 2, 16–18 |
 | 3 | read latency | mean ≈ 160 engine cycles (0.8 µs); maximum well under the 50 ms timeout | 19–21 |
 | 4 | stall attribution at full rate | H2C: "no completion space" small at 0.8 µs; C2H: "line FIFO full" dominant, `tx_st_ready` low small | 3–15 |
 | 5 | MPS 256 (`pci=pcie_bus_perf`), MRRS 256 and 512 | C2H ~7.0; H2C per completion size; MRRS 256 no worse while latency < 1 µs | all |

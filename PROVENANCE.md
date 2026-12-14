@@ -14,8 +14,11 @@ It is not clean-room work, and it does not claim to be.
 The wider research also analysed the card's factory configuration image and Intel Quartus Prime 25.1 Standard files.
 It also analysed a Microsoft host library from a public third-party repository.
 Those analyses informed some design choices and test plans.
-This release does not contain their outputs: decoded factory facts, decompiled code, decoded vendor tables, firmware bytes, vendor binaries, generated IP and bitstreams.
-This release also does not contain results that depend on a modified Quartus fitter, or Quartus and Intel IP benchmarking and characterisation results.
+This release does not contain decoded factory facts, decompiled code, decoded vendor tables, firmware bytes, vendor binaries, generated IP or bitstreams.
+It does not contain results that depend on a modified Quartus fitter.
+Timing, placement and resource results from unmodified Quartus runs of our own designs are included as engineering records.
+Some of those results locate paths inside Intel IP.
+They describe our builds; they are not a characterisation or rating of Intel's tools or IP.
 
 Software, RTL and documentation were developed with substantial AI assistance, under the author's direction and review.
 
@@ -30,8 +33,11 @@ They do not make the work clean-room, and they do not replace a clean-room proce
 
 ## PCIe transceiver settings
 
-The GoblinDMA platform images that were measured on the card used PCIe transceiver and equalisation settings from the analysis of the factory configuration image.
-This release withholds those values. The engine RTL, the host library and the simulations do not depend on them.
+The GoblinDMA platform images measured on the card used six PCIe transceiver settings and a Gen3 equalisation table.
+Both were decoded from the card's factory configuration image.
+The [board reference](https://github.com/h4rm0n1c/x930613-board-reference) publishes those values and the decode method.
+See its chapter 05 and its PROVENANCE.md.
+The engine RTL, the host library and the simulations do not depend on them.
 
 ## Partial reconfiguration interface
 

@@ -42,9 +42,9 @@ Measured on the card (CONFIRMED; [GOBLINDMA_PLAN](GOBLINDMA_PLAN.md)):
 
 | Measure | Result |
 |---|---|
-| One direction, 4 KiB descriptors (with prefetch) | (card figure omitted) host to card, (card figure omitted) card to host |
-| One direction, 1 MiB | (card figure omitted) |
-| Both directions at once, 4 KiB | (card figure omitted) each way |
+| One direction, 4 KiB descriptors (with prefetch) | 2.83-2.86 GB/s host to card, 3.08-3.12 GB/s card to host |
+| One direction, 1 MiB | 2.84-2.88 / 3.47-3.54 GB/s |
+| Both directions at once, 4 KiB | 2.28-2.31 / 2.09-2.13 GB/s each way |
 | Soak | 2 hours: 202 M descriptors, 3.29 TB each way byte-checked, ECC/AER/kernel log unchanged |
 | Lifecycle | 60-round reset trial with both directions loaded, 0 faults; crash and reattach; sticky faults; watchdogs; completion ledger |
 | Platform event interrupt | On the card in `gTaqFC` |
@@ -57,7 +57,7 @@ Methods that worked and carry forward unchanged:
   state; the two engines disagree in useful ways.
 - Mutation checks on testbenches.
 - Read every fit for what the tool did (inference, duplication, clock
-  promotion), not only for slack.
+  promotion), not only for slack. Die maps for placement.
 - Separate approval and a full log for every hardware action.
 
 ## 4. What the VERSION 4 patch cost
@@ -69,10 +69,8 @@ adapter each, then merges both into GoblinDMA's single client of the memory
 service (`admission_mux2`, `ddr_line_mux2`). What that costs:
 
 - **Shared path, no scheduling.** Role and DMA traffic compete for one
-  admission path and one client port with a plain merge. On the card, with
-  ROLD running alongside DMA, DMA fell from (card figure omitted) and
-  the role saw stalls (CONFIRMED, small). A real encoder load would cost
-  more (INFERRED).
+  admission path and one client port with a plain merge. A real encoder
+  load would cost DMA throughput and stall the role (INFERRED).
 - **Latency added for timing.** Three register stages on the admission path
   were needed to pass timing, on every lookup, for DMA as well as the role.
 - **Timing margin spent.** The role path stretched the static placement: the
@@ -103,12 +101,12 @@ is at its limit.
 
 | # | Flaw | How it showed | State |
 |---|---|---|---|
-| 1 | **Timing margin is thin.** Many 200 MHz path groups (channel `o_rd` chain, `t_prog`, `cq_tail` to `desc`, `ctrl_mirror` to `rq_addr`, status mirror) have 0.1-0.3 ns. | Several fits failed, each on a different GoblinDMA group | Worked around: channel head-register pipeline and a GoblinDMA floorplan region. Margin is still thin. |
+| 1 | **Timing margin is thinner than fit-to-fit noise.** Many 200 MHz path groups (channel `o_rd` chain, `t_prog`, `cq_tail` to `desc`, `ctrl_mirror` to `rq_addr`, status mirror) have 0.1-0.3 ns; placement noise is about +-0.2 ns. | Several fits failed, each on a different GoblinDMA group | Worked around: channel head-register pipeline and a GoblinDMA floorplan region. Margin is still thin; any growth tips it. |
 | 2 | **Status mirror: one huge change-compare.** `word_mirror_cdc` compares a 540-1,250-bit word to decide every load enable. | 273 of the 300 worst AFI paths on `XZQhSD`; C3 fit failures | Registered compare in `word_mirror_cdc`; the structure remains (v3 item 5). |
 | 3 | **Synthesis rewrote intended structures.** `t_rows` re-inferred as RAM despite `ramstyle "logic"` (Auto RAM Replacement, Warning 276020); a `free_tag` register folded into a RAM address; a small dual-clock RAM left in registers (unsynchronised crossing, -3.6 ns). | Fits `E1rJdO`, `VVWmHv` and a later fit | Fixed by isolating modules; now design rules. |
 | 4 | **Page tables are huge and duplicated.** Page owner (two copies for a second read port) and bad-page map are 1M x 1 each, 64 M20Ks per copy; one address register drives 64 blocks. | Fits 4-6: 0-level paths with 5 ns routes; 256 M20Ks pushed GoblinDMA away from its neighbours | Deduplicated (-64 M20Ks), address registers copied (`MAX_FANOUT`). The page-table architecture itself is unchanged. |
 | 5 | **Cross-channel reset coupling.** A reset of channel 0 under load left channel 1 with 62 descriptors stuck and no error. | Card reset trial rounds 21 and 51 | Fixed in v1.5 Phase B (60/60 since). Lesson: per-channel independence must be designed, not assumed. |
-| 6 | **Direction switching and buffering.** The arbiter alternated per line; host-to-card offered a line only every fourth cycle; duplex was (card figure omitted) each way. | `0CzORQ` duplex runs | Batching took duplex to (card figure omitted). The 128-line ready storage and bubble-free 512-bit path were parked (v3 item 1). |
+| 6 | **Direction switching and buffering.** The arbiter alternated per line; host-to-card offered a line only every fourth cycle; duplex was about 1 GB/s each way. | `0CzORQ` duplex runs | Batching took duplex to about 2.3 GB/s. The 128-line ready storage and bubble-free 512-bit path were parked (v3 item 1). |
 | 7 | **Lease cost per page.** 6-7 cycles per 4 KiB page in the lease adapter (about 2.5 %). | CONFIRMED stall split | Parked (v3 item 2). |
 | 8 | **Area.** GoblinDMA is about 13k ALMs; the whole image about 27k against the 19.6k the AV1 budget assumed. | Fit reports | Every DMA feature comes out of encoder headroom. |
 | 9 | **Host lifecycle gaps.** Single open user; function-level reset unknown; recovery needs a bus reset with approval. | Review finding I8, v1.5 Phase D | Parked (v3 item 3). |

@@ -23,6 +23,6 @@ Changes belong in the board reference first.
 
 | Input | Variable | Use |
 | --- | --- | --- |
-| Checkout of the unpublished encoder research repository | `AV1_REPO` | Runs the TXQ record test in `scripts/test-libgoblindma.sh`; without it the test reports SKIP |
+| Checkout of [fpga-av1-encoder-research](https://github.com/h4rm0n1c/fpga-av1-encoder-research) | `AV1_REPO` | Runs the TXQ record test in `scripts/test-libgoblindma.sh`; without it the test reports SKIP |
 
 This repository contains no Intel IP and no third-party source.

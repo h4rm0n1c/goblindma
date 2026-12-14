@@ -121,7 +121,7 @@ masters once confirmed unused.
 - No unexplained results (the page stall is understood or documented).
 - 4 KiB-descriptor throughput meets a target set from the model before the
   Phase C build.
-- Large-descriptor throughput no worse than 1HNa59 ((card figure omitted)).
+- Large-descriptor throughput no worse than 1HNa59 (2.85/3.50 GB/s).
 
 ## Not in v1.5
 

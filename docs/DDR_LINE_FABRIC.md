@@ -13,7 +13,7 @@ Status (2026-11-12):
   Verification section.
 - **Quartus build: in progress.**
 - **Card measurement: none yet.** The last card measurement is the
-  single-line image 8add452c, at (card figure omitted) for 4 KiB.
+  single-line image 8add452c, at 278/178 MB/s for 4 KiB.
 
 ## Topology
 
@@ -169,7 +169,7 @@ checks a lease that the service issued.
 
 **Theoretical ceiling.** The ceiling is set by PCIe, not by DDR:
 
-- PCIe is 256 bits at 250 MHz, or (card figure omitted) per direction.
+- PCIe is 256 bits at 250 MHz, or 8 GB/s per direction.
 - The EMIF is 512 bits at 200 MHz (DDR3-1600, the DRAM speed-grade maximum), or 12.8 GB/s, shared by
   both directions and by refresh.
 - A Gen3 x8 link carries about 7.9 GB/s raw per direction, before TLP

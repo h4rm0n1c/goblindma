@@ -3,7 +3,7 @@
 **Superseded 2026-11-18** by the [GoblinDMA plan (v1.5 + 2.5)](GOBLINDMA_PLAN.md). No v2 RTL was written. Kept as a record. Its DDR findings remain the reference for the shared DDR scheduler.
 
 **Parked 2026-11-16:** the product target is 1080p60 8-bit, which v1.5 meets
-with 4× headroom (AV1 BUDGET (unpublished research)). Kept as
+with 4× headroom ([AV1 BUDGET](https://github.com/h4rm0n1c/fpga-av1-encoder-research/blob/main/applications/av1/BUDGET.md)). Kept as
 reference, mainly for the DDR findings (refresh/DQS stall, turnarounds, bank
 map), which feed the encoder's DDR scheduler.
 
@@ -40,13 +40,13 @@ Evidence produced for this document:
 | Does the model still reproduce v1 in simulation? | Yes. 28 first-pass configurations, worst 2.7 %; 16 configurations re-run on today's v1.5 RTL, worst 1.2 % (gate 5 %) | CONFIRMED against Verilator |
 | Does it reproduce the 0CzORQ card numbers? | ≥ 1 MiB: C2H +1.4 %, H2C +12.5 % with no DDR stall (same 2.5-point miss as the first pass). With the DDR front end below, which has no parameter fitted to throughput: +1.7 % worst; all sizes including 4 KiB, 2.5 % worst. Its stall counters land within 1.3 cycles per page of the card's | CONFIRMED residuals |
 | What is the DDR stall? | Refresh, and a DQS-tracking pass the UniPHY controller runs after **every** refresh. Together the controller serves nothing for about 130 of every 1,560 AFI cycles. This reproduces 91 % (H2C) and 98 % (C2H) of the fast-path stall. The adapter part is the page-lease lookup | CONFIRMED in the controller source; durations INFERRED (simulation) |
-| What does the first pass miss? | Both directions at once. v1's line arbiter alternates H2C and C2H line by line, and each alternation costs a read/write turnaround in the DRAM. **After step A:** CONFIRMED on the card: (card figure omitted) at 4 KiB and (card figure omitted) at 1 MiB, against (card figure omitted) one direction at a time | CONFIRMED (card); mechanism INFERRED (simulation) |
+| What does the first pass miss? | Both directions at once. v1's line arbiter alternates H2C and C2H line by line, and each alternation costs a read/write turnaround in the DRAM. **After step A:** CONFIRMED on the card: 0.74 / 0.82 GB/s at 4 KiB and 0.79 to 1.10 at 1 MiB, against 2.85 / 3.50 one direction at a time | CONFIRMED (card); mechanism INFERRED (simulation) |
 | Chosen v2 | The first pass's 512-bit engine on the AFI clock, plus: DDR turns of 64 lines per direction, the next page's lease asked for ahead, prefetch with three cursors and a queue-fault record, a second descriptor input, the v1.5 reset contract through every stage | design |
 | Primary prediction: 4 KiB descriptors, both directions at once | **5.4 / 5.4 GB/s** H2C / C2H with 128 B completions (5.1 / 5.4 with 64 B), flat from 0.4 to 1.6 µs host latency; 5.2 / 5.2 in the same-bank case; 4.6 / 6.1 at 2.4 µs. The DDR is the bound, not the link | model |
 | Secondary | 4 KiB one direction: H2C 6.27 (128 B) or 5.24 (64 B), C2H 6.35. 1 MiB: 6.40 / 6.40 alone, 5.39 / 5.39 together | model |
-| v1.5 today, same traffic (after step A) | Card: 4 KiB (card figure omitted) in both placements; 1 MiB (card figure omitted) other bank, 785–851 same bank. My prediction was (card figure omitted) and about 0.5 same bank. Two misses, section 7.6: at 4 KiB the two channels' descriptor cycles lock together (a regime the line-generator bench cannot show); the same-bank figure assumed the streams stay aligned, and they do not | CONFIRMED (card); explanation INFERRED (RTL bench) |
+| v1.5 today, same traffic (after step A) | Card: 4 KiB 742 / 823 MB/s in both placements; 1 MiB 1,003–1,097 other bank, 785–851 same bank. My prediction was 0.97 / 1.09 and about 0.5 same bank. Two misses, section 7.6: at 4 KiB the two channels' descriptor cycles lock together (a regime the line-generator bench cannot show); the same-bank figure assumed the streams stay aligned, and they do not | CONFIRMED (card); explanation INFERRED (RTL bench) |
 | Does the model reproduce the both-directions card runs? (after step A) | Partly. Against an RTL bench with the real v1.5 engine and Intel's controller: worst 3.6 %. Against the card: 4 KiB within 8.9 % with one stated calibration (host latency 0.67 µs instead of 0.80); 1 MiB other bank −6 % (−13 % with that calibration); **1 MiB same bank +18 to +23 %, not explained** | CONFIRMED residuals |
-| Step-1 build (after step A) | Turn arbiter at the line port with **turn 4 lines, wait 8 cycles** (was 64 and 8). RTL bench: 4 KiB (card figure omitted), 1 MiB (card figure omitted), the same in both placements. 64 and 8 gives (card figure omitted) and (card figure omitted) | INFERRED (RTL bench with a simulation copy of the engine) |
+| Step-1 build (after step A) | Turn arbiter at the line port with **turn 4 lines, wait 8 cycles** (was 64 and 8). RTL bench: 4 KiB 1.16 / 1.64 GB/s, 1 MiB 2.35 / 2.36, the same in both placements. 64 and 8 gives 1.22 / 1.22 and 1.93 / 1.94 | INFERRED (RTL bench with a simulation copy of the engine) |
 
 ## 1. The gate: v1 reproduced
 
@@ -85,7 +85,7 @@ columns are cycles per 4 KiB page and per line.
 | 16 MiB | H2C | 2,860 | 3,200 (+11.9 %) | 2,893 (+1.2 %) | 27.1 / 27.2 | 19.9 / 18.6 | 4.45 / 4.42 |
 | 16 MiB | C2H | 3,506 | 3,556 (+1.4 %) | 3,556 (+1.4 %) | 22.4 / 22.8 | 16.0 / 15.7 | 3.61 / 3.60 |
 
-Holdout (not used anywhere): the pre-fix image at 16 MiB, card (card figure omitted)
+Holdout (not used anywhere): the pre-fix image at 16 MiB, card 2,449 / 3,167,
 model 2,486 (+1.5 %) / 3,200 (+1.0 %).
 
 Without a DDR stall, H2C at ≥ 1 MiB misses the 10 % gate by 2.5 points, as in
@@ -140,7 +140,7 @@ the first pass. With the DDR front end the gate passes at 1.7 %.
 | Both, turns of 8 / 32 / 64 / 256 lines, other bank | 7.1 / 9.3 / 9.9 / 9.9 | |
 | Both, turns of 8 / 32 / 64 / 256 lines, same bank | 5.4 / 8.6 / 9.6 / 9.9 | |
 
-So with both directions running, the DDR ((card figure omitted) per direction as
+So with both directions running, the DDR (about 5 GB/s per direction as
 built, 5.4 with the lease asked for ahead) is below the Avalon-ST bound
 (6.40). **The primary target is DDR-bound.** One direction alone is still
 bound by Avalon-ST.
@@ -150,7 +150,7 @@ bound by Avalon-ST.
 With both directions running, `tx_st` carries C2H data (5 beats per 128 B),
 the H2C read requests (1 beat per 512 B) and both channels' CQ entries
 (1 beat each). Per 4 KiB page pair that is 160 + 8 + 2 beats, so C2H is
-capped at (card figure omitted) (CONFIRMED arithmetic; model (card figure omitted)).
+capped at 6.02 GB/s (CONFIRMED arithmetic; model 6.00 to 6.09).
 
 ### 2.4 The bench
 
@@ -189,7 +189,7 @@ Each row: the decision, the reason, the alternative rejected.
 | D1 | Keep the first pass's datapath: 512-bit lines on the 200 MHz AFI clock, continuous TX former, 32 tags, 64 slots of 512 B, reservation returned at a request's last completion, two-stage event check | still the only option with headroom over the Avalon-ST bound and no engine logic at 250 MHz; the model's numbers for it are unchanged | first pass section 6, alternatives B and C |
 | D2 | **DDR turn scheduler.** The line port serves one direction for up to 64 lines (one 4 KiB page). It changes direction when the turn is used up and the other direction waits, or when the owner has had nothing for 4 cycles and the other waits | alternating lines gives 1.17 / 1.17 GB/s, turns of 8 give 3.84, 16 give 4.60, 64 give 5.39 (model 4d). 64 lines is one page, so a turn ends where a lease ends | 256 lines: 5.07 / 6.06, more in total (+3 %) but unfair, and it needs four times the read window. Time-based turns: lines are what both sides buffer |
 | D3 | **Ask for the next page's lease ahead.** The lease adapter gets a second positive cache entry per direction and a `next page` hint from the engine. Argued separately in section 3.6 as the brief requires | the lookup holds stage A about 9 cycles per page, in both directions. Model: 4.92 / 4.92 without it, 5.39 / 5.39 with it (+9.5 %) at the primary target | leaving the adapter as it is: the primary target then sits 9 % lower; a per-direction pipeline (two stage-A registers): larger change to the authority path for the same gain |
-| D4 | **Keep the EMIF as generated.** Refresh and tracking cost 8.5 % of DDR time and are absorbed by buffers (section 5.2) | the 8.5 % does not bind one direction (6.4 of (card figure omitted)) | section 11.6 lists three ways to shrink it; each changes Intel's IP or the refresh policy and none is assumed |
+| D4 | **Keep the EMIF as generated.** Refresh and tracking cost 8.5 % of DDR time and are absorbed by buffers (section 5.2) | the 8.5 % does not bind one direction (6.4 of 10.1 GB/s) | section 11.6 lists three ways to shrink it; each changes Intel's IP or the refresh policy and none is assumed |
 | D5 | Prefetch with **three cursors** per channel (fetch, issue, retire) and CQ space reserved before fetch | brief; v1.5 Phase C | one cursor (first pass text) |
 | D6 | **Queue-fault record** instead of a per-descriptor hold: on an error the channel records last retired sequence, failed sequence and the fetched suffix; the host fails that suffix once | decided in v1.5 (review I6) | strict hold of each descriptor until its predecessor is acknowledged: about 0.1 µs per descriptor for a case that never happens in normal operation |
 | D7 | **Prefetch is a negotiated mode.** `FEATURES[6]` announces it; the host turns it on per channel with a new `CTRL` bit while the channel is disabled. Off, the channel runs one descriptor at a time with v1.5 semantics | the fault contract changes (younger descriptors may have run), so it cannot be a silent speed-up (I6); a v1.5 library keeps working | always on |
@@ -493,7 +493,7 @@ Sized against a 133-cycle DDR block, a 64-line turn of the other direction
 | C2H read window | 320 lines (response FIFO 256 + staging 16 + what the line FIFO holds) | the link drains 0.42 lines per engine cycle: 88 lines over an outage. 96 lines give the same rate | a counter |
 | TX line FIFO | 512 lines | M20K minimum depth; holds the window | 13 M20K |
 | C2H staging | 16 lines, MLAB | one MPS 256 packet plus pipeline; whole packets leave it | ~260 ALMs |
-| Descriptor FIFO | 16 per channel, MLAB, 32 B + 6 B identity | (card figure omitted) × 1.2 µs ÷ 4 KiB = 2 ahead; prefetch batch 8 | small |
+| Descriptor FIFO | 16 per channel, MLAB, 32 B + 6 B identity | 5.4 GB/s × 1.2 µs ÷ 4 KiB = 2 ahead; prefetch batch 8 | small |
 | Sequencer sink | 16 entries per channel | one per descriptor-FIFO entry | small |
 | Lease cache | 2 entries per direction | section 3.6 | registers |
 
@@ -593,7 +593,7 @@ to stay within 2 % of target with the stall. For one direction it does (0 %,
 section 7.2). For both directions the stall costs 12 % on H2C and 10 % on
 C2H against the no-stall column, and no engine design can recover it: it is
 DDR time (section 2.2). The target for the primary case is therefore set
-from the DDR bound: **≥ (card figure omitted) per direction at 4 KiB, both directions**,
+from the DDR bound: **≥ 5.0 GB/s per direction at 4 KiB, both directions**,
 which the design meets with 7 % margin (3 % same bank). The spec's ≥ 3 GB/s
 per direction and the 16-bit 4K60 need (1.5 GB/s) are met with wide margin.
 
@@ -607,7 +607,7 @@ per direction and the 16-bit 4K60 need (1.5 GB/s) are met with wide margin.
 | 128 B | 2.4 µs | 4.72 | 4.72 |
 
 C2H alone: 6.35 with and without the stall. One direction uses 6.4 of the
-DDR's (card figure omitted), so the stall is fully absorbed (0 % loss).
+DDR's 10.1 GB/s, so the stall is fully absorbed (0 % loss).
 
 ### 7.3 1 MiB descriptors
 
@@ -658,8 +658,8 @@ controller and sequencer in place of the behavioural EMIF model, a root-port
 model that serves the oldest read first with 128 B completions, and a
 `+duplex` phase that does what `goblindma-tool --duplex` does. Nothing under
 `tests/` or `hardware/` is edited. One direction at a time it gives 2,890 /
-(card figure omitted) at 1 MiB and (card figure omitted) at 4 KiB with (card figure omitted) stall cycles
-per page: within 1 to 5 % of the card ((card figure omitted) (card figure omitted) 27.1 /
+3,547 MB/s at 1 MiB and 1,219 / 1,863 at 4 KiB with 26.0 / 21.4 stall cycles
+per page: within 1 to 5 % of the card (2,860 / 3,506, 1,230 / 1,953, 27.1 /
 22.4). INFERRED, like every simulation here.
 
 **Address map, checked.** `CFG_ADDR_ORDER = 0` is chip, row, bank, column
@@ -690,16 +690,16 @@ and line-port stall per lease lookup):
   stays anti-phase (947 / 1,183): the lock needs a steady latency.
 
 So the 4 KiB both-directions rate of v1.5 is on a cliff: a 5 % change in host
-latency moves it between 0.6 and (card figure omitted). Calibration B (200 cycles) put
+latency moves it between 0.6 and 0.95 GB/s. Calibration B (200 cycles) put
 the model on the fast side. **Calibration B2, stated:** for both-directions
 rows the Python model uses 168 HIP cycles (0.67 µs; the bench's equivalent is
 171), chosen on the 4 KiB rows. One-direction rows keep B = 200; they prefer
-187 to 194. Why the card is at (card figure omitted) µs with both directions running
+187 to 194. Why the card is at 0.67 to 0.69 µs with both directions running
 is UNKNOWN (open question 13).
 
 **Miss 2: the same-bank penalty is milder.** I predicted about 0.5 GB/s for
 the same bank. That is what the bench gives when every line pair really is
-in one bank on two rows: (card figure omitted), 12.45 cycles per line. The card's 785 to
+in one bank on two rows: 514 MB/s, 12.45 cycles per line. The card's 785 to
 851 means 30 to 40 % of its lines were in that state, not all of them. The
 streams do not stay aligned:
 
@@ -711,7 +711,7 @@ streams do not stay aligned:
   823 against 740 / 824).
 - At 1 MiB the bench's lead grows by about 107 lines at every descriptor
   boundary, which washes the placement out there too: 984 other, 1,015 same.
-  **The card does not do that:** (card figure omitted) other, 785 to 851 same.
+  **The card does not do that:** 1,003 to 1,097 other, 785 to 851 same.
 
 **Residuals, MB/s per direction (median of three card runs).**
 
@@ -732,7 +732,7 @@ change costs more with the real PHY than the 12.45 cycles of the
 simulation. Open question 12 gives the run that separates them.
 
 **The step-1 build.** Open question 10 is closed: the line-generator
-controller bench gives (card figure omitted) for turns of 64 with an 8-cycle wait
+controller bench gives 1.95 / 1.95 GB/s for turns of 64 with an 8-cycle wait
 (queue model 1.92), and 1.23 / 1.96 at 4 KiB rates; the RTL bench gives 1.93 /
 1.94 at 1 MiB. But the RTL bench also shows that 64 is the wrong turn for
 v1.5's engine, which offers an H2C line only every fourth cycle:
@@ -747,8 +747,8 @@ v1.5's engine, which offers an H2C line only every fourth cycle:
 | 64, 8 | 1,218 / 1,220 | 1,928 / 1,936 | 1,929 / 1,936 |
 | 64, 4 | 1,045 / 1,802 | 738 / 3,448 | 740 / 3,448 |
 
-- **Chosen: turn 4, wait 8.** Best at 1 MiB ((card figure omitted) per direction, 2.3
-  times today's card), (card figure omitted) at 4 KiB, and placement no longer matters.
+- **Chosen: turn 4, wait 8.** Best at 1 MiB (2.35 GB/s per direction, 2.3
+  times today's card), 1.16 / 1.64 at 4 KiB, and placement no longer matters.
 - With turns of 64, C2H at 4 KiB is tied to H2C's page period (1.22 / 1.22).
 - The wait must stay above H2C's gap between lines: at 4 cycles H2C loses
   its turn after one line at 1 MiB (0.74 / 3.45).
@@ -870,8 +870,8 @@ user's go-ahead.
 
 | Step | What | Verified by |
 | --- | --- | --- |
-| 0 | **Card, no build:** today's image (0CzORQ) with both directions at once, 4 KiB and 1 MiB descriptors, card buffers placed in different banks and in the same bank (section 10, step A) | controller simulation: (card figure omitted) at 4 KiB rates, (card figure omitted) at large-descriptor rates; (card figure omitted) same bank (queue model (card figure omitted) and (card figure omitted)) |
-| 1 | **First card build: v1.5 engine with a sticky turn arbiter and the DDR counters.** The arbiter (`l_pick` in `goblindma_engine.sv`) keeps the port for up to 4 lines and waits 8 cycles for the owner's next line before giving it away (after step A: was 64 lines; section 7.6). Plus indices 26 to 40 of the performance block | engine bench and real-DDR bench, both directions; RTL bench (after step A): 4 KiB (card figure omitted), 1 MiB (card figure omitted) |
+| 0 | **Card, no build:** today's image (0CzORQ) with both directions at once, 4 KiB and 1 MiB descriptors, card buffers placed in different banks and in the same bank (section 10, step A) | controller simulation: 0.97 / 1.09 GB/s at 4 KiB rates, 0.96 / 1.09 at large-descriptor rates; 0.53 / 0.53 same bank (queue model 1.16 / 1.18 and 0.45 / 0.45) |
+| 1 | **First card build: v1.5 engine with a sticky turn arbiter and the DDR counters.** The arbiter (`l_pick` in `goblindma_engine.sv`) keeps the port for up to 4 lines and waits 8 cycles for the owner's next line before giving it away (after step A: was 64 lines; section 7.6). Plus indices 26 to 40 of the performance block | engine bench and real-DDR bench, both directions; RTL bench (after step A): 4 KiB 1.16 / 1.64, 1 MiB 2.35 / 2.36 |
 | 2 | Edge TX former, continuous, 512-bit line FIFO | edge bench against the model's TX rules; back-to-back and store-and-forward mutations |
 | 3 | Reorder RAM banks, slot field in the tag table | edge bench: every row against host memory; slot aliasing mutation |
 | 4 | Real-DDR system bench with the refresh block; tie-off check script | the v1.5 engine in it reproduces the card's stall counters within 3 cycles per page |
@@ -887,7 +887,7 @@ user's go-ahead.
 
 **Why step 1 is the first card build, not the edge former and not v2
 whole.** The model says the edge former behind v1.5's engine gains 20 % on
-C2H alone ((card figure omitted)) and nothing when both directions run, because
+C2H alone (3.56 → 4.27 GB/s) and nothing when both directions run, because
 the DRAM turnaround then sets the rate. The turn arbiter is a few lines in
 one module, removes the same-bank floor (to 1.16 / 1.64 at 4 KiB and 2.35 / 2.36 at 1 MiB in both placements), and
 tests the model's largest new claim on the card with one build that also
@@ -907,9 +907,9 @@ Each load needs the user's go-ahead. Counters refer to section 3.7.
 
 | Step | Image | Run | Prediction | Counters |
 | --- | --- | --- | --- | --- |
-| A | 0CzORQ (loaded today) | both directions at once, 4 KiB and 1 MiB descriptors; card buffers 4 banks apart (line address differs by 512 lines mod 1,024), then in the same bank (equal mod 1,024 lines, i.e. card addresses equal mod 64 KiB) | 4 KiB and 1 MiB: (card figure omitted); same bank about (card figure omitted). Line-port stall 270 to 400 cycles per page (650 to 770 same bank) instead of 27 and 22 | existing `DDR_STALL`, `FASTPATH_STALL`, `DDR_ACTIVE` |
+| A | 0CzORQ (loaded today) | both directions at once, 4 KiB and 1 MiB descriptors; card buffers 4 banks apart (line address differs by 512 lines mod 1,024), then in the same bank (equal mod 1,024 lines, i.e. card addresses equal mod 64 KiB) | 4 KiB and 1 MiB: about 1.0 / 1.1 GB/s; same bank about 0.5 / 0.5. Line-port stall 270 to 400 cycles per page (650 to 770 same bank) instead of 27 and 22 | existing `DDR_STALL`, `FASTPATH_STALL`, `DDR_ACTIVE` |
 | B | step 1 build | one direction, ≥ 1 MiB | `waitrequest` with a command: 113 cycles per refresh interval (7.2 % of time); one burst in the 65–160 bucket per 1,560 cycles (128,200 per second), none above 160 except one per 58.5 ms; `afi_ctl_refresh_done` rises 128,205 per second and is high 63 cycles each; fast-path stall 18.6 (H2C) and 15.7 (C2H) per page | 26–39 |
-| A2 (after step A) | 0CzORQ, no build | `--duplex` with one 16 MiB descriptor per direction (no descriptor boundary, so the lead cannot grow), same bank and other bank; then region B at A + 16 MiB + 56 KiB (one bank segment behind "same") | if the lead is the cause: same bank (card figure omitted) with a constant lead near 91 lines, other bank about 1.17, and the third placement about 0.6. If a row change costs more on the card than in simulation: same bank well below 0.86 | existing |
+| A2 (after step A) | 0CzORQ, no build | `--duplex` with one 16 MiB descriptor per direction (no descriptor boundary, so the lead cannot grow), same bank and other bank; then region B at A + 16 MiB + 56 KiB (one bank segment behind "same") | if the lead is the cause: same bank about 0.86 GB/s with a constant lead near 91 lines, other bank about 1.17, and the third placement about 0.6. If a row change costs more on the card than in simulation: same bank well below 0.86 | existing |
 | C | step 1 build (turn 4, wait 8) | both directions, as step A | after step A: 4 KiB 1.16 / 1.64, 1 MiB 2.35 / 2.36, both placements within 2 %; line-port stall 27 to 30 cycles per lookup (today 277 to 456); one direction change per 4 lines at 1 MiB; one direction at a time unchanged (1.22 / 1.86 and 2.89 / 3.55) | 0x040–0x050, 40 |
 | D | v2 (before the lease step) | 4 KiB both directions | 4.9 / 4.9 (4.7 / 4.7 same bank); H2C "no slot" about 135 cycles per page and "not its turn" about 76; C2H "not its turn" about 76; fast path about 12 per page each; lease stall about 7 per page | 3–14, 24–27 |
 | E | v2 with the lease step | same | 5.4 / 5.4 with 128 B completions, 5.1 / 5.4 with 64 B; lease prefetch hits = pages; reorder slots peak 64; TX beats used 90 % | all |
@@ -918,14 +918,14 @@ Each load needs the user's go-ahead. Counters refer to section 3.7.
 | H | v2 | 1 MiB descriptors, MPS 256 (`pci=pcie_bus_perf`) | one direction: C2H about 7.0, H2C per completion size; both directions: unchanged 5.4 / 5.4 (DDR-bound) | all |
 | I | v2 | error drills and the 60-round reset trial as v1.5's Phase E, plus a queue fault with a suffix in flight | contract of section 4; record fields as in simulation | `FAULT`, `QF_*`, `RESET_STATUS` |
 
-**Step A result (2026-11-16, CONFIRMED on the card, 12/12 pass, evidence `<archive>`):** the collapse is real. MB/s per direction, H2C / C2H: 4 KiB other bank 742 / 823, same bank 740 / 824; 1 MiB other bank (card figure omitted) (both), same bank 785–851 (both). Line-port stall per lease lookup 277 (4 KiB), 307–342 (1 MiB other), 415–456 (1 MiB same), almost all at the fast path. 1 MiB other bank matches the prediction; 4 KiB is about 25 % below it; the same-bank penalty is much milder than predicted (0.8 not (card figure omitted) at 1 MiB, none at 4 KiB).
+**Step A result (2026-11-16, CONFIRMED on the card, 12/12 pass, evidence `<archive>`):** the collapse is real. MB/s per direction, H2C / C2H: 4 KiB other bank 742 / 823, same bank 740 / 824; 1 MiB other bank 1,003–1,097 (both), same bank 785–851 (both). Line-port stall per lease lookup 277 (4 KiB), 307–342 (1 MiB other), 415–456 (1 MiB same), almost all at the fast path. 1 MiB other bank matches the prediction; 4 KiB is about 25 % below it; the same-bank penalty is much milder than predicted (0.8 not 0.5 GB/s at 1 MiB, none at 4 KiB).
 
 **Recalibration after step A (2026-11-16).** Details and residuals in section
 7.6. In short: the address map was decoded correctly; the 4 KiB shortfall is
 a phase lock between the two channels' descriptor cycles, reproduced in an
 RTL bench when the host read latency is 171 instead of 200 HIP cycles; the
-same-bank figure of (card figure omitted) is right for lines that really share a bank
-(bench (card figure omitted)) but the streams do not stay aligned. The 1 MiB same-bank
+same-bank figure of 0.5 GB/s is right for lines that really share a bank
+(bench 514 MB/s) but the streams do not stay aligned. The 1 MiB same-bank
 row is not reproduced (+18 to +23 %); step A2 is the run that closes it. The
 turnaround cost itself was not changed: the card's 1 MiB other-bank rate
 (5.8 to 6.4 cycles per line) agrees with the simulated 5.4 plus the measured
@@ -1020,8 +1020,8 @@ nothing but refresh and tracking in the simulation.
 | Memory service priority port | UNKNOWN, small. The service's port is idle in the simulation. The admission lookup does not use the DDR | at most the residual | — |
 | Rare long tracking update (every 7,500 refreshes, 58.5 ms) | real, negligible on average | one block of about 0.8k to 1.9k cycles (4 to 10 µs): 0.02 % | simulation with the sample count lowered to 4 |
 
-**What remains.** H2C fast path at ≥ 1 MiB: (card figure omitted) measured, (card figure omitted)
-explained (1.3 to 1.7 cycles per page, 7 to 9 %). 4 KiB H2C: (card figure omitted) measured,
+**What remains.** H2C fast path at ≥ 1 MiB: 19.9 measured, 18.2 to 18.6
+explained (1.3 to 1.7 cycles per page, 7 to 9 %). 4 KiB H2C: 23.9 measured,
 18.0 in the model (5.9 unexplained; the 4 KiB rows depend on how v1's
 descriptor cycle lines up with the blocks). Candidates: the service's
 priority port, the exact line cadence of v1's H2C mover (pairs, not evenly
@@ -1114,17 +1114,17 @@ as the source says and section 11 is wrong about half the stall.
 
 | # | Question | Closed by |
 | --- | --- | --- |
-| 1 | ~~Does the card collapse with both directions running?~~ **Closed by step A:** yes ((card figure omitted) at 4 KiB, (card figure omitted) at 1 MiB). The same-bank floor of 0.45 was not seen, see 12 | — |
+| 1 | ~~Does the card collapse with both directions running?~~ **Closed by step A:** yes (0.74 / 0.82 at 4 KiB, 0.79 to 1.10 at 1 MiB). The same-bank floor of 0.45 was not seen, see 12 | — |
 | 2 | Is the block 133 cycles on the card, and is tracking 63 of it? | step B counters 28 to 39 |
 | 3 | The residual H2C fast-path stall (1.3 to 1.7 cycles per page; 5.9 at 4 KiB) | step B histogram by direction; the controller bench with the real memory service and v1.5 engine (hand-off) |
 | 4 | The host's completion size (64 B or MPS) and read latency | counters 18 to 23 at step G; it selects the row of section 7 |
-| 5 | Relative bank placement of the two streams in real use | the driver can place card buffers 512 lines apart mod 1,024; with unequal rates the streams drift, and the same-bank column ((card figure omitted)) is the floor. Decide in the driver design whether to align allocations |
+| 5 | Relative bank placement of the two streams in real use | the driver can place card buffers 512 lines apart mod 1,024; with unequal rates the streams drift, and the same-bank column (5.17 / 5.17) is the floor. Decide in the driver design whether to align allocations |
 | 6 | Should tracking run less often (section 11.6)? | a user decision after step B, with a temperature-drift argument; not needed for the targets |
 | 7 | Grant table layout and the sequencer's job protocol | the encode job protocol document (v1.5 Phase C, design only) |
 | 8 | MRRS when MPS goes to 256 | unchanged from the first pass: raise MRRS to 512 on our endpoint; it does not matter for the primary target, which is DDR-bound |
-| 9 | HIP regeneration items (larger RX buffer preset, 64 tags, multiple packets per cycle), each UNVERIFIED on this variant | only the RX buffer preset matters, and only above 1.6 µs host latency (4.6 instead of (card figure omitted) at 2.4 µs); decide after step G measures the latency |
+| 9 | HIP regeneration items (larger RX buffer preset, 64 tags, multiple packets per cycle), each UNVERIFIED on this variant | only the RX buffer preset matters, and only above 1.6 µs host latency (4.6 instead of 5.4 GB/s at 2.4 µs); decide after step G measures the latency |
 | 10 | ~~Step 1's numbers come from the queue model~~ **Closed:** controller bench 1.95 / 1.95, RTL bench 1.93 / 1.94 for turn 64; the RTL bench then moved the choice to turn 4, wait 8 (section 7.6) | — |
 | 11 | Other DDR clients' traffic during DMA (priority port) | counter of fast-path cycles lost to the service port, added with step 1 if cheap; otherwise the soak of Phase E |
-| 12 | After step A: why is 1 MiB same bank (card figure omitted) on the card and (card figure omitted) in the model and RTL bench? Either the C2H lead does not grow at descriptor boundaries on the card, or a row change costs more with the real PHY | section 10 step A2 (no build). Then the step-1 counters: direction changes (40) and fast-path stall by direction (26, 27) |
-| 13 | After step A: the host read latency with both directions running. The 4 KiB rows need (card figure omitted) µs; one direction fits (card figure omitted). Is it really lower, or is something else moving the card to the locked side? | read-latency counters 21 to 23 in the step-1 build, one direction and both. The step-1 arbiter removes the sensitivity either way |
+| 12 | After step A: why is 1 MiB same bank 831 MB/s on the card and 979 to 1,018 in the model and RTL bench? Either the C2H lead does not grow at descriptor boundaries on the card, or a row change costs more with the real PHY | section 10 step A2 (no build). Then the step-1 counters: direction changes (40) and fast-path stall by direction (26, 27) |
+| 13 | After step A: the host read latency with both directions running. The 4 KiB rows need 0.67 to 0.69 µs; one direction fits 0.75 to 0.80. Is it really lower, or is something else moving the card to the locked side? | read-latency counters 21 to 23 in the step-1 build, one direction and both. The step-1 arbiter removes the sensitivity either way |
 | 14 | After step A: the same-bank row-change cost on the card (simulation: 12.45 cycles per line when every line alternates) | step A2's third run measures it directly |

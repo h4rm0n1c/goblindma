@@ -5,7 +5,7 @@ Simulations and host tests need no card.
 | Item | Requirement |
 | --- | --- |
 | Card | Microsoft X930613-001 with a GoblinDMA platform image |
-| Slot | Full x16 slot; hard IP X0 trained Gen3 x8 in our host with withheld transceiver settings (see LIMITATIONS.md) |
+| Slot | Full x16 slot; hard IP X0 trains Gen3 x8 in our host |
 | BIOS | Slot set to Gen3 |
 | Host | Linux with IOMMU and VFIO; endpoint bound to `vfio-pci` |
 | Memory | IOMMU-mapped host buffers; 2 MiB huge pages are optional |

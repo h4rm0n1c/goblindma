@@ -39,9 +39,14 @@ Quartus installation is modified.
 
 - **Source:** Intel's `pcie_de_gen3_x8_ast256.qsys` example, with its
   application removed.
-- **HIP parameters:** the Gen3 hard IP uses a non-default equalisation request
-  table and six non-default transceiver settings. This release withholds them
-  (see chapter 05 of the board reference).
+- **Probe parameters:** every HIP parameter it shares with our Gen3 probe
+  (built from Intel's `pcie_de_ep_dma_g3x8` example design, which is not
+  included) takes the probe's value. That probe holds Gen3 x8 on our card
+  (CONFIRMED, 2026-11-11).
+- **Factory equalisation:** all 217 entries of the equalisation list decoded
+  from the card's factory image (board reference,
+  `hardware/platform/project/gen3_eq_params.txt`) are set as HIP parameters.
+  The native image instead sets them with a QSF `set_parameter`.
 - **BARs:** BAR0 and BAR2 are 32-bit non-prefetchable, 64 KiB each (goblindma
   `RQ_ADDR_BITS = 16`). All other BARs are off.
 - **Other settings:** MPS 256 B; MSI multi-message 4 (two vectors used);
@@ -146,7 +151,7 @@ The verdict passes, with 0 critical warnings and the same unconstrained
 profile as `1HNa59`. Its inputs are hashed in
 `build/catapult-diag.dJwMgh/SOURCE_MANIFEST.txt`. Loaded 2026-11-15 over
 volatile JTAG: inspect, live DMA and the 16 MiB sweep pass (16 MiB descriptors
-(card figure omitted) h2c / c2h); the reset trial fails (C2H drain defect, see
+2847 / 3485 MB/s h2c / c2h); the reset trial fails (C2H drain defect, see
 [GOBLINDMA_ENGINE](GOBLINDMA_ENGINE.md) phase 8i). Superseded by the drain-fix
 build.
 
@@ -195,7 +200,8 @@ point fixes.
 | Size | 20,977 ALMs (12 %): +335 ALMs and +667 registers over `1HNa59` |
 | SOF | `4436b9968207224087a73b3a33b25ba1b6a218faf611fcd7b1407bed1b32e320` |
 
-This image meets timing with margin in every domain.
+The same Gen3 platform with Intel's AVMM DMA failed at 250 MHz on every seed
+and partition. This image meets timing with margin in every domain.
 
 The two earlier compiles failed. Both failures were constraint gaps; neither
 was a logic path:
@@ -229,16 +235,16 @@ was a logic path:
 | BAR0 | header `PTAC`, ABI 7; health `0x00000f03` (ready; degraded by the known retired DDR pages, as on 2026-11-11) |
 | Kernel | re-enumeration and vfio enable only; no AER or other errors |
 
-**First DMA 2026-11-14 15:37 (CONFIRMED):** `goblindma-tool --live 0000:02:00.0 4096` passed: 4 KiB host to DDR (page 0x1) and back, data identical; stop verified, bus mastering off; link stayed Gen3 x8, root AER flags unchanged, no kernel messages. (card figure omitted), one 4 KiB descriptor per direction, so this measures latency (about 70 µs including the 2 µs poll sleep), not throughput. Evidence `live-4096/` in the same checkpoint.
+**First DMA 2026-11-14 15:37 (CONFIRMED):** `goblindma-tool --live 0000:02:00.0 4096` passed: 4 KiB host to DDR (page 0x1) and back, data identical; stop verified, bus mastering off; link stayed Gen3 x8, root AER flags unchanged, no kernel messages. 55.7 / 68.1 MB/s, one 4 KiB descriptor per direction, so this measures latency (about 70 µs including the 2 µs poll sleep), not throughput. Evidence `live-4096/` in the same checkpoint.
 
 Sweep 15:41 (stop on first failure; status and root AER after each size), all PASS:
 
 | Size | Host to card (H2C) | Card to host (C2H) |
 | --- | --- | --- |
-| 4 KiB | (card figure omitted) | (card figure omitted) |
-| 64 KiB | (card figure omitted) | (card figure omitted) |
-| 1 MiB | (card figure omitted) | (card figure omitted) |
-| 16 MiB | (card figure omitted) | (card figure omitted) |
+| 4 KiB | 55.7 MB/s | 68.1 MB/s |
+| 64 KiB | 1,065 MB/s | 1,079 MB/s |
+| 1 MiB | 1,102 MB/s | 1,532 MB/s |
+| 16 MiB | 1,181 MB/s | 1,767 MB/s |
 
 
 Evidence: `<archive>`.
@@ -251,5 +257,5 @@ Evidence: `<archive>`.
    lines the adapter will not accept. Host software must wait for memory
    ready (platform health) before enabling channels.
 3. **On the card:** link, BARs, registers and a 4 KiB round trip pass.
-   Throughput sweep passes up to 16 MiB ((card figure omitted)).
+   Throughput sweep passes up to 16 MiB (1.18 / 1.77 GB/s).
    Open: the throughput limiter, MSI, timeout and reset recovery.

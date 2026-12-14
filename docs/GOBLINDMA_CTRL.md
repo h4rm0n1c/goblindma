@@ -292,7 +292,8 @@ slack in ns over all four corners:
   logic at 200 MHz.
 - **Size:** the register block is about 1.4k ALMs. Most of it is the 16-DW
   read buffer, the 768-bit completion buffer and the two mirrors' held and
-  destination words. The whole top is about 6.3k ALMs.
+  destination words. It is small next to Intel's DMA (about 16.4k ALMs),
+  which the whole 6.3k-ALM top replaces.
 
 ## Open before hardware
 

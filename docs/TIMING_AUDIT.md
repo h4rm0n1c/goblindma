@@ -25,11 +25,13 @@ python3 scripts/timing-audit-summary.py <out>
 
 | Clock | IOBGSs | FruxFy | obpVMG | Limited by |
 |---|---|---|---|---|
+| DDR `pll_dq_write_clk` | +0.275 | +0.275 | +0.275 | Intel PHY: PLL counter to I/O (fixed) |
 | DDR `afi_clk` (200 MHz, our DDR logic) | +0.128 | +0.025 | **+0.310** | our control-plane logic (below) |
 | PCIe `coreclkout` (250 MHz) | +0.660 | +0.783 | +0.687 | hard IP → `goblindma_edge`, 1 level |
 | `board_clk125` | | | +1.611 | |
 
 There is no recovery path under 0.5 ns. Hold and removal minima are 0.04–0.10 ns in every domain.
+That is normal: the fitter pads hold paths only to just above zero.
 
 ## Findings
 
@@ -68,16 +70,22 @@ There is no recovery path under 0.5 ns. Hold and removal minima are 0.04–0.10 
    - **Admission:** state 1 registers the accept/reject decision and a new state
      4 acts on it. That costs one AFI cycle per page admission.
    - `bad_map` → owner read enable (+0.420) is left as it is.
-5. **`check_timing`:** none of its findings is in our logic.
+5. **`check_timing` findings are all inside Intel IP.**
+   - No clock: 6,373 in the PCIe transceiver PHY's hard PCS, 181 in the DDR PHY
+     I/O and read path.
+   - Multiple clocks: 3,168 in the DDR PHY, 211 in the transceiver PHY.
+   - Partial multicycle: all in the DDR PHY.
+   - None is in our logic.
 6. **Unconstrained ports.** Only the JTAG pins (`altera_reserved_*`), `led0` and
    `pcie1_perst_n` (partially constrained; asynchronous reset input) are unconstrained.
-   No illegal clock is in our logic.
+   There are two illegal clocks: transceiver channel 4 `clocktopld` and
+   `observablebyteserdesclock`, inside the Intel PHY, unused by our logic.
 
 ## Conclusion
 
 The thin margins had one structural cause, now removed: our logic
 was wired straight to the EMIF's combinational interface. The audit shows no
-second hidden problem at the PCIe boundary. What remains
+second hidden problem at the PCIe boundary or inside the Intel IP. What remains
 is ordinary logic depth in three of our own control-plane blocks, each about
 0.3 ns from failing.
 
@@ -115,9 +123,15 @@ is ordinary logic depth in three of our own control-plane blocks, each about
 
 Not loaded. Worst setup slack +0.158 ns, hold −0.016 ns.
 
-- **Hold, `altera_reserved_tck`, −0.016 ns** in the TCK domain of the JTAG debug master.
-  TCK leaves the JTAG block on general routing, not a global clock network.
-- **The three fixed paths are gone.** Other paths became the worst:
+- **Hold, `altera_reserved_tck`, −0.016 ns** inside Intel's CSR JTAG master
+  `if_csr_m0` (JTAG streaming counters).
+  - TCK leaves the JTAG block on general routing (`tckutap`, 400 loads), not a
+    global clock network. Clock skew is 0.375 ns against a short data path next
+    to the JTAG block.
+  - The fitter already optimises hold on all paths with multi-corner timing on.
+  - `obpVMG` had +0.065 ns on the same domain; removing `dmaster` moved placement.
+- **The three fixed paths are gone.** But untouched paths moved by up to
+  0.35 ns between placements:
   - **GoblinDMA engine, +0.158 ns:** the `t_time` M20K read output, through
     7 logic levels, to `kill_pend`, with −1.04 ns clock skew. It was above
     +0.5 ns in `obpVMG`.
@@ -152,3 +166,28 @@ Running `quartus_sta -t` from outside the project directory also drops the
 EMIF SDCs silently and gave slacks of −1.97 ns. The Tcl now changes into the
 project directory itself.
 
+## Quartus Design Assistant
+
+Tried once on `i8Nxyr`. It is read-only and took 40 s:
+
+```
+cd build/<b>/project && quartus_drc catapult_diag --post_fit=on --write_settings_files=off
+```
+
+It reported 20 critical, 1,699 high and 30 medium violations.
+
+- **Most of it is noise.**
+  - D101/D103 (unsynchronised CDC data, 931 items): it doesn't recognise
+    bundled-data or Gray crossings, which the audit's `crossing` check
+    covers with the real constraints.
+  - S104/C101/C103 (around 500 items): inside Intel's DDR PHY.
+- **A few items are useful:**
+  - C105 named `altera_internal_jtag~TCKUTAP` as a non-global clock. That
+    is the cause of the `i8Nxyr` hold failure (rule 6).
+  - R101 and A103 point at the combinational `hip_npor` reset path.
+  - S102 lists registers of ours where one source drives both a
+    synchronous and an asynchronous port: GoblinDMA `engine_rst_n`,
+    `allocation_mailbox`, `page_map_probe_cdc`.
+
+Decision: it is not part of the build. It is an occasional review aid for
+these rules on our hierarchies, not a gate.

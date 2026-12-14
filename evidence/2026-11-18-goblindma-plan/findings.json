@@ -1,59 +1,59 @@
 {
- "date": "2026-11-18",
- "subject": "GoblinDMA plan: v1.5 then 2.5; v2 superseded",
- "sources": "Engine source, generated DDR3 controller parameters, saved duplex card logs of image 0CzORQ (2026-11-16), the 2.5 proposal and its Python model.",
- "duplex_measured_mb_s": {
-  "4KiB_other_bank": [
-   741.8,
-   823.4
+  "date": "2026-11-18",
+  "subject": "GoblinDMA plan: v1.5 then 2.5; v2 superseded",
+  "sources": "Engine source, generated DDR3 controller parameters, saved duplex card logs of image 0CzORQ (2026-11-16), the 2.5 proposal and its Python model, and the Stratix V timing and die-map studies.",
+  "duplex_measured_mb_s": {
+    "4KiB_other_bank": [
+      741.8,
+      823.4
+    ],
+    "4KiB_same_bank": [
+      740.2,
+      824.5
+    ],
+    "1MiB_other_bank": [
+      1039.4,
+      1039.4
+    ],
+    "1MiB_same_bank": [
+      831.1,
+      831.0
+    ]
+  },
+  "model_dma_each_way_gb_s": {
+    "batch_4": 2.208,
+    "batch_8": 3.139,
+    "batch_16": 3.878,
+    "batch_32": 4.369,
+    "batch_64": 4.656,
+    "batch_128": 4.813
+  },
+  "model_assumptions": "Gddr = 12.8*(1-133/1560)/(1+T/N+R+L/64) GB/s, T=4 AFI cycles per switch, R=3/128, L=0; 1.024 GB/s encoder and 0.256 GB/s other clients reserved; 2% margin.",
+  "findings": [
+    {
+      "label": "CONFIRMED",
+      "statement": "With both channels busy, the GoblinDMA v1.5 DDR arbiter alternates direction after every accepted 64-byte line (engine source)."
+    },
+    {
+      "label": "CONFIRMED",
+      "statement": "Duplex on the card: 1.003-1.097 GB/s each way with 1 MiB descriptors in different banks; about 0.74/0.82 GB/s at 4 KiB; 99.4-99.6% of stall at the DDR fast path."
+    },
+    {
+      "label": "INFERRED",
+      "statement": "Generated DDR3 timing gives about 4 AFI cycles per read-to-write and 6 per write-to-read turn, a 1.17 GB/s per-direction ceiling after refresh; turnaround is the leading but unconfirmed cause."
+    },
+    {
+      "label": "CONFIRMED",
+      "statement": "Plan decision 2026-11-18: GoblinDMA v2 is superseded with no RTL written; v1.5 is finished first, then 2.5 adds direction batching and a shared DDR scheduler."
+    },
+    {
+      "label": "INFERRED",
+      "statement": "The 2.5 model predicts 4.66 GB/s each way at 64-line batches with encoder reservations, about 4.1 with slower turns; unmeasured."
+    },
+    {
+      "label": "CONFIRMED",
+      "statement": "Design gates from the Stratix V work: two +0.38 ns afi_clk paths (seven-level tag table, 34-column RAM path), global PLL/HIP clocks only, registered M20K outputs, no congestion in the current image."
+    }
   ],
-  "4KiB_same_bank": [
-   740.2,
-   824.5
-  ],
-  "1MiB_other_bank": [
-   1039.4,
-   1039.4
-  ],
-  "1MiB_same_bank": [
-   831.1,
-   831.0
-  ]
- },
- "model_dma_each_way_gb_s": {
-  "batch_4": 2.208,
-  "batch_8": 3.139,
-  "batch_16": 3.878,
-  "batch_32": 4.369,
-  "batch_64": 4.656,
-  "batch_128": 4.813
- },
- "model_assumptions": "Gddr = 12.8*(1-133/1560)/(1+T/N+R+L/64) GB/s, T=4 AFI cycles per switch, R=3/128, L=0; 1.024 GB/s encoder and 0.256 GB/s other clients reserved; 2% margin.",
- "findings": [
-  {
-   "label": "CONFIRMED",
-   "statement": "With both channels busy, the GoblinDMA v1.5 DDR arbiter alternates direction after every accepted 64-byte line (engine source)."
-  },
-  {
-   "label": "CONFIRMED",
-   "statement": "Duplex on the card: (card figure omitted) each way with 1 MiB descriptors in different banks; (card figure omitted) at 4 KiB; 99.4-99.6% of stall at the DDR fast path."
-  },
-  {
-   "label": "INFERRED",
-   "statement": "Generated DDR3 timing gives about 4 AFI cycles per read-to-write and 6 per write-to-read turn, a (card figure omitted) per-direction ceiling after refresh; turnaround is the leading but unconfirmed cause."
-  },
-  {
-   "label": "CONFIRMED",
-   "statement": "Plan decision 2026-11-18: GoblinDMA v2 is superseded with no RTL written; v1.5 is finished first, then 2.5 adds direction batching and a shared DDR scheduler."
-  },
-  {
-   "label": "INFERRED",
-   "statement": "The 2.5 model predicts (card figure omitted) each way at 64-line batches with encoder reservations, about 4.1 with slower turns; unmeasured."
-  },
-  {
-   "label": "CONFIRMED",
-   "statement": "Design gates: two +0.38 ns afi_clk paths (seven-level tag table, 34-column RAM path), global PLL/HIP clocks only, registered M20K outputs."
-  }
- ],
- "limits": "No 2.5 RTL exists; no new card measurement supports the model."
+  "limits": "No 2.5 RTL exists; no new card measurement supports the model."
 }

@@ -97,11 +97,14 @@ delay and a 2 ns skew, and only the first synchroniser stages cut. The fit
 targets 5SGSMD5K1F40C1 with the default fitter effort.
 Evidence: `build/vdma-edge-fit.GcCC9K`.
 
-Worst slack in ns over all four corners and three fits of the same design:
+Worst slack in ns, over all four corners:
 
-| 250 setup | 250 hold | 200 setup | 125 setup | Net delay (largest) | Skew (largest) |
-| --- | --- | --- | --- | --- | --- |
-| +0.596 | +0.055 | +1.771 | +4.785 | 1.317 | 1.734 |
+| Seed | 250 setup | 250 hold | 200 setup | 125 setup | Net delay | Skew |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | +0.596 | +0.058 | +2.319 | +4.785 | +1.222 | +1.734 |
+| 2 | +0.865 | +0.058 | +1.993 | +4.815 | +1.262 | +1.638 |
+| 3 | +0.934 | +0.055 | +1.771 | +5.002 | +1.317 | +1.588 |
+
 Recovery and removal pass in every domain.
 
 - **Cross-clock paths:** every one is a constrained Gray pointer or mirror
@@ -111,10 +114,12 @@ Recovery and removal pass in every domain.
   `wh_fifo`). This is what review F16 predicted. That is the first place to
   pipeline if the full image is tighter.
 - **Size:** the edge is 1,702–1,722 ALMs and 14 M20K (the wrapper and
-  virtual pins excluded). Our engine and register block are not counted yet.
-- **An earlier fit (before the fix):** Quartus packed the RX data ranks
+  virtual pins excluded). Intel's DMA was `altpcieav_256_app` 11,561 +
+  `dma_control` 2,866 + `mm_interconnect_1` 2,003 ALMs. Our engine and
+  register block are not counted yet.
+- **First fit (seed 1, before the fix):** Quartus packed the RX data ranks
   into an `altshift_taps` RAM shift register. `AUTO_SHIFT_REGISTER_RECOGNITION`
-  is now off on R0..R3; the three fits above have none.
+  is now off on R0..R3; the three seeds above have none.
 - **Register duplication:** Quartus duplicates some Gray-pointer and mirror
   source registers (`~DUPLICATE`). The copies switch on the same edge, so the
   crossing is unchanged.

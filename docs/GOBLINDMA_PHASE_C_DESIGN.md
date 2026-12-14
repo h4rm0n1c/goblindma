@@ -26,8 +26,8 @@ At 4 KiB that is most of the time:
 
 | One direction, 16 MiB | Data time per 4 KiB | Fixed cost | Measured |
 |---|---|---|---|
-| H2C | 1.44 µs at (card figure omitted) | 1.93 µs | (card figure omitted) |
-| C2H | 1.17 µs at (card figure omitted) | 0.93 µs | (card figure omitted) |
+| H2C | 1.44 µs at 2.85 GB/s | 1.93 µs | 1.22 GB/s |
+| C2H | 1.17 µs at 3.50 GB/s | 0.93 µs | 1.96 GB/s |
 
 The measured rates match data time plus fixed cost to within 1 %.
 
@@ -48,13 +48,13 @@ descriptor's data.
 
 | 16 MiB in 4 KiB descriptors | Model | Proposed acceptance |
 |---|---|---|
-| H2C alone | (card figure omitted) | ≥ (card figure omitted) |
-| C2H alone | (card figure omitted) | ≥ (card figure omitted) |
-| Both at once, batch 4 / idle 8 | about 2.0 each way | ≥ (card figure omitted) each way |
-| Large descriptors, alone | (card figure omitted) | no worse than `1H2ej2` |
+| H2C alone | 2.66 GB/s | ≥ 2.3 GB/s |
+| C2H alone | 3.2 GB/s | ≥ 2.8 GB/s |
+| Both at once, batch 4 / idle 8 | about 2.0 each way | ≥ 1.8 GB/s each way |
+| Large descriptors, alone | 2.85 / 3.50 | no worse than `1H2ej2` |
 
 The duplex figure is the weakest estimate: the 1 MiB duplex rate
-((card figure omitted) each way) is the ceiling it approaches.
+(2.3 GB/s each way) is the ceiling it approaches.
 
 ## 3. Prefetch
 
@@ -266,7 +266,7 @@ for A/B runs.
 - Grant checks get their own pipeline stage between the port and the queue,
   with no comparison on the port's combinational path.
 - New logic sits in the channel. It does not touch the `bad_map` path or the
-  DDR lease.
+  DDR lease. Check the die map after the fit, as for every image.
 
 ## 8. Verification
 
@@ -442,8 +442,8 @@ for it in Phase C.
 
   | Direction | Host latency 40 | Host latency 300 |
   |---|---|---|
-  | H2C | (card figure omitted) (C1: 1.73) | (card figure omitted) (C1: 1.19) |
-  | C2H | (card figure omitted) | (card figure omitted) |
+  | H2C | 3.06 GB/s (C1: 1.73) | 2.99 GB/s (C1: 1.19) |
+  | C2H | 3.41 GB/s | 3.37 GB/s |
 
   The suite now guards 4 KiB at H2C ≥ 14.0 and C2H ≥ 16.0 bytes per
   cycle. These are simulation numbers, not card measurements.
@@ -456,13 +456,14 @@ for it in Phase C.
   blocks.
 - On the card (2026-11-19, evidence
   `20261119-goblindma-c2-6LxBKR-load-run`, CONFIRMED): 16 MiB one
-  direction, 4 KiB chunks, H2C (card figure omitted) with prefetch against
+  direction, 4 KiB chunks, H2C 2830-2836 MB/s with prefetch against
   1215-1217 without; C2H 3083-3094 against 1937-1945. 1 MiB unchanged
   (2839-2866 / 3473-3525). Prefetch off equals 1H2ej2, so nothing
   regressed. 4 KiB duplex (batch 4/8) 2276 / 2092-2113 against 1126 / 1617.
   The reset trial (60 rounds, prefetch on) passes. The simulation-to-card
   gap is the same ~8 % at 4 KiB as for large transfers. The tool gained
-  `--no-prefetch` for this comparison.
+  `--no-prefetch` for this comparison. Die map:
+  `build/die-map/6LxBKR.html`.
 - `t_prog` forwarding coverage (closed 2026-11-19, no new test):
   - **Checked event ahead → next event of the same tag:** with prefetch
     on, Phase C traffic now puts same-tag events back to back. A mutant
@@ -588,7 +589,7 @@ for it in Phase C.
   Nearly all failing paths (39k of the 40k listed) ran from the grant
   select (test producer and mirror outputs) through the 4:1 × 186-bit
   grant mux into `c1_g`. The prefetch-queue paths at +0.126 ns in 6LxBKR
-  went just negative. The fix restructured storage,
+  went just negative from the congestion. The fix restructured storage,
   with the ABI unchanged: grants in RAM, the offer registered raw, FIFOs
   in MLAB, and a local registered copy of the test-producer select in
   `goblindma_top`. No seed sweep.
@@ -624,8 +625,8 @@ for it in Phase C.
   card is the encoder's logic (see v3 "why parked").
 - **On the card (2026-11-19, CONFIRMED):** loaded with a volatile JTAG
   load. The reset trial and `--seq-live` pass, and the rates equal
-  `6LxBKR`: 4 KiB (card figure omitted), duplex 4 KiB 2287-2305 /
-  (card figure omitted). The first `--seq-live` run found a model error, not a
+  `6LxBKR`: 4 KiB 2850-2861 / 3102-3121 MB/s, duplex 4 KiB 2287-2305 /
+  2127-2131 MB/s. The first `--seq-live` run found a model error, not a
   card fault. An offer to a stopped channel stays pending in the RTL until
   a reset cancels it; the host model cancelled it at once. The model, the
   `goblindma_tp_offer` documentation and the tool now follow the RTL.

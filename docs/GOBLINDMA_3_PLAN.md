@@ -10,7 +10,7 @@ GoblinDMA is general infrastructure, not an AV1 part. Beyond the encoder it
 must serve other users of the design, Ethernet work through the QSFP ports,
 and a cluster of the user's eight further cards of this type in a dedicated
 host. So every item is judged as the best combination of light, fast and
-robust for many roles, not just for the encoder's (card figure omitted). This page replaces the parked list in
+robust for many roles, not just for the encoder's 0.19 GB/s. This page replaces the parked list in
 [GOBLINDMA_V3](GOBLINDMA_V3.md) as the plan; items taken from it are marked
 "v3 n".
 
@@ -18,12 +18,15 @@ robust for many roles, not just for the encoder's (card figure omitted). This pa
 
 | Part | Clock today | Can it go faster? | Evidence |
 |---|---|---|---|
-| Application region (role) | 200 MHz, the DDR controller's AFI clock (since 2026-11-21) | Not assessed in this release. | |
+| Application region (role) | 200 MHz, the DDR controller's AFI clock (since 2026-11-21) | **Yes, about 1.5x.** The TXQ blocks close at 330-346 MHz alone (32x32 transform 330, 8x8 transform 346, 300 MHz targets); pipelined arithmetic closes 378-574 MHz; M20K about 450, DSP 500-600. The device is the fastest grade (C1). | Characterization (not published: Quartus characterisation results, held pending Intel licence clause 2.2.8 review), CONFIRMED fits of the blocks alone. Not yet at realistic fill in the role region (UNVERIFIED). |
 | GoblinDMA engine and DDR side | 200 MHz | **No useful gain.** 512 bits at 200 MHz is 12.8 GB/s, already the DDR3-1600 peak; PCIe Gen3 x8 is about 7.9 GB/s raw. The engine is short of line rate because of bubbles, not clock. Its paths have 0.1-0.3 ns at 200 MHz; a 250 MHz engine was rejected in the 2.5 review. | [GOBLINDMA_PLAN](GOBLINDMA_PLAN.md), [V2.5 proposal](GOBLINDMA_V2_5_PROPOSAL.md) |
 | PCIe edge | 250 MHz (hard IP `coreclkout`) | Fixed by the hard IP. | |
 | DDR | DDR3-1600, 800 MHz memory clock | Already the DDR3-1600 speed grade's maximum. | |
 
-So the DMA gain comes from removing bubbles.
+So the clock gain belongs to the application, and the DMA gain comes from
+removing bubbles. The role being tied to 200 MHz is the bigger limit on what
+the card computes: the TXQ engine would do about 1.5x the blocks per second
+on the same logic.
 
 ## 2. Items
 
@@ -91,7 +94,7 @@ approval one at a time, as now.
     counters gain the role's lines and waits.
 - **Cost:** less logic than today (one lease adapter instead of two).
 - **Must meet:** with the role idle, DMA rates equal the pre-VERSION 4
-  images (4 KiB (card figure omitted), duplex (card figure omitted)). With the role
+  images (4 KiB 2.83 / 3.09 GB/s, duplex 2.28 / 2.09). With the role
   streaming, DMA keeps its configured share and the role gets the rest;
   numbers measured in simulation first, then on the card.
 - **Test:** the engine benches plus a three-requester contention bench;
@@ -118,7 +121,7 @@ approval one at a time, as now.
   a10bb5b5, wide role region X127-201, goblindma_region X5-99), 0 negative
   slack; goblindma_region 17,326 ALMs (+11 vs MaHaJt). 16 MiB live and
   duplex DMA PASS; lease lookups 8,192 -> 2 per run, DDR stall cycles
-  -36 % live / -29 % duplex; live (card figure omitted), duplex (card figure omitted)
+  -36 % live / -29 % duplex; live 2,930/3,252 MB/s, duplex 2,390/2,193 MB/s
   (unchanged: the duplex limit is the line-path bubbles, item C). Evidence:
   `build/hw-evidence/leaseb-actions-*.log`.
 
@@ -139,7 +142,7 @@ approval one at a time, as now.
   (v3 5); pipeline the remaining 7-10-level groups (`t_prog`, `cq_tail` to
   `desc`, `ctrl_mirror` to `rq_addr`); keep the GoblinDMA floorplan.
 - **Must meet:** every GoblinDMA 200 MHz path group at +0.3 ns or better in
-  the base fit, so
+  the base fit (above the measured fit-to-fit noise of about 0.2 ns), so
   later features do not reshuffle failures.
 - **Order:** first, so A-C are built on margin.
 - **Result (2026-11-24, base fits, no card step):** structural fixes to

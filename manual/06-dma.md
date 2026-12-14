@@ -53,7 +53,7 @@ CONFIRMED on this card, medians of 20 transfers each, timed by the host:
 | 64 B | 7.75 µs | 9.43 µs |
 | 256 B | 10.83 µs | 14.81 µs |
 | 1 KiB | 21.51 µs | 35.90 µs |
-| 4 KiB | 63.0 µs ((card figure omitted)) | 119.0 µs ((card figure omitted)) |
+| 4 KiB | 63.0 µs (65 MB/s) | 119.0 µs (34 MB/s) |
 
 Each descriptor fetch took 2.44 µs.
 All 80 round trips returned correct data.
@@ -78,6 +78,7 @@ Each channel reads descriptors from a host ring and writes completions back.
 DDR access goes through a lease adapter.
 The DDR memory service stays the only authority for page ownership.
 
+Intel's AVMM DMA was the timing problem at Gen3.
 Every build failed inside it at 250 MHz after our control logic moved off the failing paths.
 The first GoblinDMA image met timing with setup +0.275 ns.
 Use your own Avalon-ST DMA if you need margin at Gen3 x8.
@@ -115,7 +116,7 @@ Nearly all the stall is at the DDR fast path.
 CONFIRMED in the engine source: with both channels busy, the DDR arbiter alternates direction after every 64-byte line.
 INFERRED from the generated DDR3 timing: each read-to-write turn costs about 4 AFI cycles, and each write-to-read turn about 6.
 That averages 5 cycles per line instead of 1, a ceiling near 1.17 GB/s each way after refresh.
-The measured large-descriptor rate, (card figure omitted) each way, sits 11% below that ceiling.
+The measured large-descriptor rate, 1.04 GB/s each way, sits 11% below that ceiling.
 Turnaround is the leading explanation, not yet a confirmed sole cause; 4 KiB duplex is worse than it predicts.
 Plan one direction at a time until GoblinDMA 2.5 is measured.
 
@@ -154,9 +155,9 @@ INFERRED model, with 1.28 GB/s reserved for the encoder and other memory clients
 | 64 | 4.66 |
 
 The model is unmeasured.
-Slower turns or row conflicts lower the 64-line result to (card figure omitted) each way.
+Slower turns or row conflicts lower the 64-line result to about 4.1 GB/s each way.
 The acceptance target is 4.0 GB/s each way beside at least 0.97 GB/s of encoder traffic.
-If the card cannot sustain that, publish the measured envelope and keep a (card figure omitted) profile.
+If the card cannot sustain that, publish the measured envelope and keep a 2.4 GB/s profile.
 
 Use these design gates for new DMA logic:
 

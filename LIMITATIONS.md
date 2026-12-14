@@ -2,9 +2,8 @@
 
 | Limitation | Effect |
 | --- | --- |
-| PCIe transceiver and equalisation settings | Every card result used platform images with six non-default transceiver settings and a non-default Gen3 equalisation table. This release withholds those values. GoblinDMA with Quartus defaults is UNTESTED. The board reference's Gen2 x8 control image with defaults trained only Gen2 x2 on the card (2026-12-12), so width loss is expected |
-| Performance figures omitted | Throughput, latency and stall-counter figures measured on the card depended on the withheld settings and are omitted throughout, marked "(card figure omitted)". Model and simulation figures remain and are labelled |
-| Throughput model not included | The Python model named in the design records (`tools/goblindma_model/`) was calibrated with the omitted card measurements and is not part of this release. The C cycle model in `libgoblindma` is included |
+| PCIe transceiver and equalisation settings | Every card result used platform images with six non-default transceiver settings and a non-default Gen3 equalisation table, decoded from the card's factory image. The [board reference](https://github.com/h4rm0n1c/x930613-board-reference) publishes them as values that worked on one card. GoblinDMA with Quartus defaults is UNTESTED. The board reference's Gen2 x8 control image with defaults trained only Gen2 x2 on the card (2026-12-12), so width loss is expected |
+| Throughput model | The Python model in `tools/goblindma_model/` was calibrated with card measurements from images that this release cannot build. Its predictions for version 2.5 are INFERRED, not measured |
 | Integration incomplete: no public card-image builder | You can simulate and fit GoblinDMA, but you cannot build a card image from this release. The integration into the board reference platform is not published |
 | One card and one host | Card behaviour, where recorded, comes from one card in one host |
 | User-space driver only | No kernel driver; access is through VFIO |

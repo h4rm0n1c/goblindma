@@ -8,8 +8,12 @@ reference model for the fixed-offset RX path.
 ## Why
 
 Intel's Gen3 256-bit AVMM DMA (`altpcieav_256_app` + `dma_control`) is the
-largest fixed block in the image. Goal: a thin 250 MHz layer next to the
-HIP, with the DMA engine and everything behind it on slower clocks.
+largest fixed block in the image and holds almost every remaining 250 MHz
+setup failure (seed 5, 2026-11-13: 197 of the 200 worst paths; clock-split
+seed 2, 2026-11-14: 16 of 21 failing paths, read mover to `write_desc_fifo`).
+Goal: a thin 250 MHz
+layer sits next to the HIP, and the DMA engine plus everything behind it run
+on slower clocks.
 
 ## Plan
 
@@ -27,9 +31,9 @@ HIP, with the DMA engine and everything behind it on slower clocks.
    descriptor controller and the BAR2 mailbox ABI.
 3. **HIP:** regenerate the Gen3 x8 HIP in Avalon-ST 256-bit mode
    (`altera_pcie_sv_hip_ast`, single packet per cycle), keeping the HIP X0
-   placement, the withheld transceiver and equalisation parameters and
-   test_in 0xA8 that hold Gen3 x8 today.
-4. **Measure:** fit size and 250 MHz slack, then a
+   placement, factory transceiver/EQ parameters and test_in 0xA8 that hold
+   Gen3 x8 today.
+4. **Measure:** fit size and 250 MHz slack against the Intel DMA image, then a
    volatile JTAG load (needs explicit approval) and the existing DMA tests.
 
 ## Stratix V RX framing (what the adapter relies on)

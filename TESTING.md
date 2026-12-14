@@ -19,7 +19,7 @@ make check
 
 Each simulation script checks that deliberate mutations fail.
 A test that cannot run reports SKIP; a SKIP is not a pass.
-The TXQ record test in `make test-libgoblindma` needs a checkout of the unpublished encoder research repository (`AV1_REPO`).
+The TXQ record test in `make test-libgoblindma` needs a checkout of [fpga-av1-encoder-research](https://github.com/h4rm0n1c/fpga-av1-encoder-research) (`AV1_REPO`).
 Without it, that test reports SKIP.
 Results of the release run are in [VALIDATION.md](VALIDATION.md).
 

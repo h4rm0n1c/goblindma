@@ -23,20 +23,23 @@ The project is not affiliated with Microsoft or Intel.
 | `libgoblindma` and `goblindma-tool` against the cycle model | Host tests pass | `make test-libgoblindma` |
 | Stand-alone edge fit, unmodified Quartus 25.1std, three fits: worst setup +0.752 ns, hold +0.036 ns | Build-verified, 2026-12-12 | `make edge-fit`, [VALIDATION.md](VALIDATION.md) |
 
-### Earlier card results that depend on withheld settings
+### Card results from platform images built outside this repository
 
-These ran on one card, in platform images that used PCIe transceiver and equalisation settings derived from the factory image.
-This release withholds those settings and the image builder, so you cannot reproduce these results from this repository.
-Throughput and latency figures from those runs are omitted.
+These ran on one card in one host, in Gen3 x8 platform images from a private image builder.
+The images used six PCIe transceiver settings and a Gen3 equalisation table decoded from the card's factory image.
+The [board reference](https://github.com/h4rm0n1c/x930613-board-reference) publishes those settings, but not the image builder, so you cannot rebuild these images from this release.
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
-| Data moved host to card and card to host, Gen3 x8, data compared | Functional on hardware, withheld settings | Claim `goblindma-throughput` (figures omitted) |
-| Both directions at once, all data correct | Functional on hardware, withheld settings | Claim `goblindma-duplex-slowdown` (figures omitted) |
-| Soak, both directions and the sequencer, 7,200 s, no errors | Functional on hardware, withheld settings | [Plan record](docs/GOBLINDMA_PLAN.md) |
-| Platform event MSI, one interrupt per event | Functional on hardware, withheld settings | [Host record](docs/GOBLINDMA_HOST.md) |
-| Channel and engine reset under load, 60 rounds, 7,560 descriptors accounted for | Functional on hardware, withheld settings | Claim `goblindma-reset-trial` |
-| DDR ECC registers read through BAR2 | Functional on hardware, withheld settings | Claim `goblindma-ecc-over-pcie` |
+| Gen3 x8 DMA, one direction at a time, version 1.5: 2,850 MB/s host to card, 3,496 MB/s card to host | Hardware-demonstrated, one card | Claim `goblindma-throughput` |
+| Duplex with version 1.5: 742 to 1,097 MB/s each way, all data correct | Hardware-demonstrated | Claim `goblindma-duplex-slowdown` |
+| Duplex with line batching (version 2.5 steps 1 and 2), 1 MiB: 2,291 to 2,348 / 2,313 to 2,375 MB/s | Hardware-demonstrated, image `1H2ej2` | [Control record](docs/GOBLINDMA_CTRL.md) |
+| Descriptor prefetch (Phase C): 4 KiB host to card 2,830 to 2,836 MB/s | Hardware-demonstrated, image `6LxBKR` | [Plan record](docs/GOBLINDMA_PLAN.md) |
+| Soak, both directions and the sequencer, 7,200 s, no errors | Hardware-demonstrated, image `XZQhSD` | [Plan record](docs/GOBLINDMA_PLAN.md) |
+| Platform event MSI, one interrupt per event | Hardware-demonstrated, image `gTaqFC` | [Host record](docs/GOBLINDMA_HOST.md) |
+| Channel and engine reset under load, 60 rounds, 7,560 descriptors accounted for | Hardware-demonstrated | Claim `goblindma-reset-trial` |
+| DDR ECC registers read through BAR2 | Hardware-demonstrated | Claim `goblindma-ecc-over-pcie` |
+| Gen3 platform image timing at 250 MHz: setup +0.275 ns | Build-verified | Claim `intel-avmm-dma-gen3-timing` |
 
 ### Not done
 
@@ -44,7 +47,7 @@ Throughput and latency figures from those runs are omitted.
 | --- | --- |
 | Card image built from public sources | Not available. The Gen3 starting system for the hard IP came from an unpublished builder |
 | GoblinDMA on hardware with Quartus default transceiver settings | UNTESTED. The board reference's default-settings image trained only Gen2 x2 on the card ([board reference](https://github.com/h4rm0n1c/x930613-board-reference)) |
-| Version 2.5 steps 3 and 4 | Proposed; model only (INFERRED) |
+| Version 2.5 steps 3 and 4 throughput | Modelled at 4.1 to 4.7 GB/s each way in duplex with [the Python model](tools/goblindma_model/README.md); not measured (INFERRED) |
 
 Every claim is in [VALIDATION.md](VALIDATION.md) with its context and sources.
 
@@ -73,6 +76,7 @@ Every claim is in [VALIDATION.md](VALIDATION.md) with its context and sources.
 | Repository | Relation |
 | --- | --- |
 | [x930613-board-reference](https://github.com/h4rm0n1c/x930613-board-reference) | Board facts, platform services and safety rules |
+| [fpga-av1-encoder-research](https://github.com/h4rm0n1c/fpga-av1-encoder-research) | AV1 encoder research that uses GoblinDMA for frame transfer (experimental) |
 
 ## Documents
 

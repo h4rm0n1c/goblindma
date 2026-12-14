@@ -115,7 +115,7 @@ and page 4095 is not. Phase 5b's write error is therefore a refused lease, as
 on the card. The EMIF model has random waitrequest plus refresh-like stall
 bursts; DDR stalls (8i, 13a) hold waitrequest. Run at MPS 256 and at this
 host's MPS 128 / RCB 128, plus the throughput guard (same floors): large
-descriptors 14.98 / 17.62 B per cycle ((card figure omitted), card (card figure omitted)).
+descriptors 14.98 / 17.62 B per cycle (3.00 / 3.52 GB/s, card 2.85 / 3.49).
 Since the registered EMIF command stage (docs/DDR_LINE_FABRIC.md), a write
 counts as complete when the stage accepts it, one or two clocks before the
 EMIF model stores it. The bench's direct `ddr[]` data check therefore waits,
@@ -260,6 +260,8 @@ all four corners:
 - **Recovery and removal** pass in every domain.
 - **Memory:** 23 M20K.
 - **Unconstrained paths:** only the wrapper's virtual pins.
+- **For comparison:** Intel's AVMM DMA was about 16.4k ALMs
+  (`altpcieav_256_app` + `dma_control` + `mm_interconnect_1`).
 - **Worst 200 MHz paths:** single-cycle event handling in the engine:
   - `ev_fifo` read data → progress table `t_prog`;
   - `t_prog` → the quarantine bits;
@@ -281,8 +283,8 @@ or 17.0 (C2H) bytes per 200 MHz cycle.
 
 | | Card, C2YqM3 | Simulation, before | Simulation, after the fix |
 | --- | --- | --- | --- |
-| H2C, one large descriptor | (card figure omitted) | 2.61 (13.0 B/cycle) | 3.08 (15.4) |
-| C2H, one large descriptor | (card figure omitted) | 3.17 (15.9) | 3.52 (17.6); 4.86 at MPS 256 |
+| H2C, one large descriptor | 2.45 GB/s | 2.61 (13.0 B/cycle) | 3.08 (15.4) |
+| C2H, one large descriptor | 3.17 GB/s | 3.17 (15.9) | 3.52 (17.6); 4.86 at MPS 256 |
 
 Before the fix both ceilings were independent of host latency, MPS and MRRS
 (simulation), so they were in the data movers:
@@ -305,8 +307,8 @@ Build `1HNa59` (2026-11-14, `CATAPULT_GOBLINDMA=1` with this fix) meets timing:
 setup +0.130, hold +0.020, recovery +0.868, removal +0.080 ns; goblindma CDC PASS
 (net delay worst +0.456, skew worst +1.270 ns); SOF
 `2c13e4769fb86d60ea7d64d8b45f61232c2af4f303e197be85f986690f0788fc`. On the
-card (CONFIRMED, 16 MiB in 16 MiB descriptors): **H2C (card figure omitted), C2H (card figure omitted)**
-(from (card figure omitted)). Per-descriptor cost is unchanged for H2C (1.9 µs) and
+card (CONFIRMED, 16 MiB in 16 MiB descriptors): **H2C 2.85 GB/s, C2H 3.50 GB/s**
+(from 2.45 / 3.17). Per-descriptor cost is unchanged for H2C (1.9 µs) and
 0.93 µs for C2H. Evidence `<archive>`.
 
 Remaining limits (simulation): C2H about 4 cycles per posted packet; H2C the

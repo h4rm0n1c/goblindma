@@ -14,8 +14,8 @@ here has RTL, a fit or a card result. Numbers are the earlier models'
 ## Why it is parked
 
 - **Throughput already exceeds the known consumer.** AV1 1080p60 needs about
-  (card figure omitted) of host DMA. `6LxBKR` does (card figure omitted) one direction at
-  4 KiB and (card figure omitted) each way in 4 KiB duplex (CONFIRMED).
+  0.19 GB/s of host DMA. `6LxBKR` does 2.83 / 3.09 GB/s one direction at
+  4 KiB and 2.28 / 2.09 GB/s each way in 4 KiB duplex (CONFIRMED).
 - **Logic is the encoder's binding resource.** GoblinDMA is about 13k ALMs
   with C3; the whole image about 27k against the 19.6k platform figure the
   AV1 budget assumes. More DMA logic comes straight out of encoder headroom.
@@ -27,7 +27,7 @@ here has RTL, a fit or a card result. Numbers are the earlier models'
 Start when one of these holds, and size the work by the consumer:
 
 - a consumer needs more than about 2 GB/s each way in duplex, or more than
-  (card figure omitted) one direction at small descriptors;
+  2.8 / 3.1 GB/s one direction at small descriptors;
 - the encoder is placed and fitted, and its leftover logic and RAM is known
   (so v3's area is a known cost);
 - multi-process or kernel-driver use of the card is wanted.
@@ -44,7 +44,7 @@ Start when one of these holds, and size the work by the consumer:
   registered RAM reads and packet assembly.
 - **Model:** with accepted batches of 64 lines, 4.1-4.7 GB/s each way in
   duplex with encoder reservations (T = 12 / 4 cycles per switch).
-  Single-direction 4 KiB: H2C about (card figure omitted), C2H (card figure omitted).
+  Single-direction 4 KiB: H2C about 5.2-6.2, C2H about 6.3 GB/s.
 - **Cost estimate:** about 61-72 M20K for the buffers (proposal §5.4), plus
   logic not yet estimated. Measure after each step.
 
@@ -74,19 +74,22 @@ together with the AV1 platform's DDR scheduler if that is built first.
 - The 2.5 acceptance plan's full matrix (proposal §7): batch-length sweep,
   eight bank offsets, host-latency tails, at least ten repetitions per case.
 
-### 5. Status mirror change detect (timing, XZQhSD)
+### 5. Status mirror change detect (timing, found on the XZQhSD die map)
 
 `word_mirror_cdc.sv` captures with `source_word != held_word` over a word
 of more than 540 bits, so one wide compare drives every held bit's load
 enable. C3 added the sequencer status to the word. On XZQhSD this mirror
 holds 273 of the 300 worst AFI-clock paths (sources: `goblindma_seq_tp`,
 engine, channel), worst +0.089 ns. On 6LxBKR it held 15, worst +0.229 ns
-(CONFIRMED from the timing reports). It passes; it is
+(CONFIRMED, `build/die-map/XZQhSD.tsv`, `6LxBKR.tsv`). It passes; it is
 the first thing to fail when the DMA grows. Fix: register the compare (a
 mirror one cycle late loses nothing) or split the word into chunks, each
 with its own change flag. The image's single worst path (+0.010 ns,
 channel `o_rd` to a channel RAM address) is separate.
 
+The bad-page map's M20Ks moved out to columns X105/X115 in XZQhSD, because
+C3's grant RAM filled the nearer columns. No critical path touches them;
+the hot congestion bins beside them are a few long, relaxed hops.
 
 ### 6. Full reason counters
 

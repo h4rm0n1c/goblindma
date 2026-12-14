@@ -20,7 +20,7 @@ encoder.
 |---|---|---|
 | v1.5 Phase A: rename, independent review | Done 2026-11-15 | [Review](GOBLINDMA_REVIEW_2026-11-15.md) |
 | v1.5 Phase B: lifecycle and trust | Done; on the card in `0CzORQ` | [STATUS](../VALIDATION.md) |
-| 2.5 steps 1-2: counters and line-port batching | Done; on the card in `1H2ej2` (2026-11-19). Duplex 1 MiB (card figure omitted) with batch 4 (was about 1.0) | [CTRL](GOBLINDMA_CTRL.md#on-the-card-image-1h2ej2-2026-11-19-confirmed) |
+| 2.5 steps 1-2: counters and line-port batching | Done; on the card in `1H2ej2` (2026-11-19). Duplex 1 MiB 2.29-2.35 / 2.31-2.38 GB/s with batch 4 (was about 1.0) | [CTRL](GOBLINDMA_CTRL.md#on-the-card-image-1h2ej2-2026-11-19-confirmed) |
 | Phase C C1+C2: descriptor prefetch, H2C issue/CQ overlap | Done; on the card in `6LxBKR` (2026-11-19). All four Phase C targets met (table below) | [Phase C §11](GOBLINDMA_PHASE_C_DESIGN.md#11-implementation-progress) |
 | Phase C C3: second descriptor input (grants, sink, BAR2 test producer) | Done; on the card in `XZQhSD` (c3d, 2026-11-19). `--seq-live` passes; rates equal `6LxBKR`. Took four fits (`qVIWyc`, `VVWmHv`, `E1rJdO` failed, each fixed by structure) | [Phase C §11](GOBLINDMA_PHASE_C_DESIGN.md#11-implementation-progress) |
 | Hardening and lean card validation | Hardening done (page pool, crash reattach on the card, `t_prog` coverage closed). Lean validation done on `XZQhSD`; platform event MSI on the card in `gTaqFC` (2026-11-20). Lean validation: rates, kill/reattach, the reset trial, the tool-only fault tests, and the 2-hour soak (2026-11-20: 202 M descriptors, 3.29 TB each way byte-checked, 42 M sequencer ops, ECC/AER/dmesg unchanged) | below |
@@ -56,7 +56,7 @@ now parked in v3 (INFERRED, unmeasured).
 ## Order of work: lean close-out (user decision 2026-11-19)
 
 The encoder needs about 0.19 GB/s of host DMA (1080p60 4:2:0 8-bit in, a
-few MB/s of bitstream out); `6LxBKR` already does (card figure omitted) each way in
+few MB/s of bitstream out); `6LxBKR` already does 2.1-2.3 GB/s each way in
 duplex. So 2.5 finishes with what is on the card plus C3 and a short
 hardening list. Throughput and lifecycle work beyond that is **parked, not
 cancelled**, in [GoblinDMA v3](GOBLINDMA_V3.md), for when we want maximum
@@ -116,8 +116,8 @@ load needs its own approval.
    `_event_fd`, `_events_drain`, `_event_test`; `goblindma-tool --events`.
 7. **Release GoblinDMA 2.5** when 3-6 pass and every review finding is fixed
    with a test or documented as a known limit. Release figures are the
-   measured ones (currently (card figure omitted) at 4 KiB one direction, 2.3 /
-   (card figure omitted) duplex), not the 2.5 model's.
+   measured ones (currently 2.8 / 3.1 GB/s at 4 KiB one direction, 2.3 /
+   2.1 GB/s duplex), not the 2.5 model's.
 
 Moved out of GoblinDMA:
 
@@ -154,7 +154,8 @@ From the [review against the Stratix V findings](GOBLINDMA_V2_5_PROPOSAL.md#revi
   limit at 200 MHz. New logic must not lengthen either. Pipeline `t_prog`;
   fix `bad_map` by distance.
 - **Placement:** keep batching logic beside the DDR lease, next to the
-  controller.
+  controller. Check every fitted image with the die map (`/die` on the status
+  page; `scripts/die-map.py`).
 - **Clocks:** PLL- or HIP-made global clocks only; no register-divided clocks.
 - **Settings:** close timing by structure; no Quartus setting beats seed noise.
 - Register every M20K output before decision logic.

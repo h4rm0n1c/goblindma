@@ -41,17 +41,26 @@ At frame rates the extra round trip costs microseconds per frame.
 
 ## 2. Requirements
 
-- **Bandwidth.** 4K60 4:2:0 frames are (card figure omitted) at 8 bit and (card figure omitted) with
+- **Bandwidth.** 4K60 4:2:0 frames are 0.75 GB/s at 8 bit and 1.5 GB/s with
   16-bit storage (arithmetic). Bitstream is far smaller. Target ≥ 3 GB/s per
   direction, so card DDR bandwidth stays free for the encoder. DDR3 is
-  1600 MT/s × 64 data bits, (card figure omitted) peak (CONFIRMED configuration,
+  1600 MT/s × 64 data bits, 12.8 GB/s peak (CONFIRMED configuration,
   CONFIGURATION_AND_DDR.md), and motion search will consume most of it.
   **Superseded 2026-11-16:** the product target is 1080p60 8-bit (user
   decision): 187 MB/s in, ≤ 1.25 MB/s out. The encoder needs about 1 GB/s of
-  DDR in total (AV1 BUDGET (unpublished research)). v1.5 meets this
+  DDR in total ([AV1 BUDGET](https://github.com/h4rm0n1c/fpga-av1-encoder-research/blob/main/applications/av1/BUDGET.md)). v1.5 meets this
   with 4× headroom even at the measured duplex worst case, so the engine is
   frozen at v1.5 and the v2 design is parked as reference.
-- **Size.** Target: ≤ 4,000 ALMs in
+- **Size.** Intel's DMA today (split seed 2 fit, `catapult-diag.wmdhUi`,
+  CONFIRMED report):
+
+  | Block | ALMs | Registers | M20K |
+  | --- | --- | --- | --- |
+  | `altpcieav_256_app` | 11,561 | 20,942 | 51 |
+  | `dma_control` | 2,866 | 3,603 | 8 |
+  | BAR2 interconnect (`mm_interconnect_1`) | 2,003 | 3,123 | 0 |
+
+  That is about 16.4k of the design's 34.4k ALMs. Target: ≤ 4,000 ALMs in
   total, of which ≤ 1,500 in the 250 MHz domain, and ≤ 24 M20K.
 - **Timing.** Close at 250 MHz without a partition lock or a seed search.
 - **Safety.** Fail closed. Every outstanding read is accounted for, so a

@@ -31,7 +31,7 @@ Use these as the standard for how this design is made.
 - The datapath was written without a cycle budget. Each ceiling was found
   only after a card run: C2H staging took 4 cycles per 64 B line, the H2C
   reorder release asked for one row, waited for the grant, then asked again.
-  Each was fixed alone ((card figure omitted)), then the datapath was
+  Each was fixed alone (2.45/3.17 → 2.85/3.50 GB/s), then the datapath was
   frozen while lifecycle fixes went on top.
 - Two costs were never designed out or explained: about 1.9 µs per H2C
   descriptor (fetch → data → CQ run one after another) and a DDR-side stall
@@ -48,7 +48,7 @@ Use these as the standard for how this design is made.
   and on the card (about 2 % after one stated calibration) before anything
   new was proposed.
 - Ceilings came from arithmetic (Avalon-ST 256: 6.40 GB/s at MPS 128). The
-  model showed the perf bench itself caps H2C at (card figure omitted).
+  model showed the perf bench itself caps H2C at 4.59 GB/s.
 - The architecture was chosen from the model, with alternatives rejected by
   number, and a verification plan with thresholds taken from it.
 
@@ -70,7 +70,7 @@ Each row is a required change for rev 2.
 | §8.3 step 9 "Standalone fit, three seeds" | No seed sweeps (DESIGN_RULES) | One standalone fit, then the platform build; the timing audit must report zero warnings |
 | §8.1 benches | The engine bench ran without the real lease adapter until late; a sim tie-off (`recovery_quiesced`) differed from hardware and hid a bug; the reset trial found a C2H drain defect | Every perf and error test also runs in the real-DDR system bench (`GOBLINDMA_TB_REAL_DDR`); sim tie-offs as in hardware; a 60-round reset-trial equivalent in simulation; review probes as regression tests; Icarus and Verilator |
 | §9 open question 3 (bench RX idles 25 %) | Still open | Add an `rx_gap_pct = 0` perf mode beside the existing one and set H2C targets against it |
-| Calibration A (38 cycles per page, mechanism UNKNOWN) | Split by direction on 0CzORQ (2026-11-16, CONFIRMED counters, evidence `20261116-goblindma-0CzORQ-ddr-stall-split`): large descriptors, H2C 27.1 stall cycles per 4 KiB page (19.9 at the fast path, 7.1 in the lease adapter), C2H 22.4 ((card figure omitted)); 9.5 % of active cycles. H2C runs at 285 cycles per page against the uncalibrated model's 256, so the measured stall explains about 89 % of the gap (INFERRED); A overestimates. The adapter part is about one lease round trip per page; the fast-path cause is not yet separated | Recalibrate A from these numbers. Per-direction, per-reason stall counters (§4.8 list plus a waitrequest burst-length histogram) in v2; the design must stay within 2 % of target with the measured stall. Prefetching the next page's lease is a candidate (about 7 cycles per page) |
+| Calibration A (38 cycles per page, mechanism UNKNOWN) | Split by direction on 0CzORQ (2026-11-16, CONFIRMED counters, evidence `20261116-goblindma-0CzORQ-ddr-stall-split`): large descriptors, H2C 27.1 stall cycles per 4 KiB page (19.9 at the fast path, 7.1 in the lease adapter), C2H 22.4 (16.0 / 6.3); 9.5 % of active cycles. H2C runs at 285 cycles per page against the uncalibrated model's 256, so the measured stall explains about 89 % of the gap (INFERRED); A overestimates. The adapter part is about one lease round trip per page; the fast-path cause is not yet separated | Recalibrate A from these numbers. Per-direction, per-reason stall counters (§4.8 list plus a waitrequest burst-length histogram) in v2; the design must stay within 2 % of target with the measured stall. Prefetching the next page's lease is a candidate (about 7 cycles per page) |
 | Targets set on 16 MiB descriptors | The kernel driver will issue one descriptor per 4 KiB page (v1.5 decision); the encoder runs both directions at once | Make **4 KiB descriptors, both directions concurrently**, the primary target. Large descriptors and one direction are secondary |
 
 ## 4. Facts to design against
@@ -81,12 +81,12 @@ All CONFIRMED on our card unless labelled.
   This host: MPS 128, MRRS 512 set by us. Host completion size and read
   latency are UNKNOWN (model calibration B infers 0.8 µs).
 - HIP completion buffer (Low preset): 773 × 16 B data, 195 headers; 32 tags.
-- DDR: UniPHY, 512 bits at 200 MHz AFI ((card figure omitted)), reached through
+- DDR: UniPHY, 512 bits at 200 MHz AFI (12.8 GB/s), reached through
   `goblindma_ddr_lease` → `ddr_line_fast_path` with page admission from
   `ddr_multi_client_memory_service`. The DMA shares the EMIF with other
   clients.
 - 0CzORQ (current image): ALMs 19,566 / 172,600 (11 %), RAM blocks 326 / 2,014
-  (16 %). Timing: setup +0.275 ns, hold +0.029, recovery
+  (16 %). Timing: setup +0.275 ns (Intel's PHY path), hold +0.029, recovery
   +0.699, removal +0.077. Area is not a constraint; the 250 MHz edge next to
   the HIP is.
 - Measured 0CzORQ throughput, MB/s H2C / C2H, one direction at a time:
@@ -124,7 +124,7 @@ All CONFIRMED on our card unless labelled.
   which is about 9.5 cycles per H2C page and 7.7 per C2H page if fully
   exposed, roughly half the fast-path stall.
 - Need (from [GOBLINDMA_SPEC](GOBLINDMA_SPEC.md)): 4K60 4:2:0 frames are
-  (card figure omitted) at 8 bit, (card figure omitted) in 16-bit storage; bitstream far smaller. The
+  0.75 GB/s at 8 bit, 1.5 GB/s in 16-bit storage; bitstream far smaller. The
   spec target is ≥ 3 GB/s per direction. v1.5 already exceeds the 8-bit need
   at 4 KiB; the 16-bit case and concurrent traffic are where it falls short.
 
@@ -146,7 +146,7 @@ All CONFIRMED on our card unless labelled.
    treated as the risk.
 7. Predictions: 4 KiB both directions concurrently (primary), then single
    direction and large descriptors, at host completion sizes 64 B and MPS,
-   latency (card figure omitted) µs, with and without the measured DDR stall.
+   latency 0.4 to 2.4 µs, with and without the measured DDR stall.
 8. Verification: benches, thresholds from the model, mutations (the first
    pass's list plus lifecycle and identity mutations), the real-DDR system
    bench for every test.

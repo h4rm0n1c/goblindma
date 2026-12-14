@@ -64,7 +64,7 @@
    "label": "CONFIRMED",
    "image": "C2YqM3",
    "what": "Volatile JTAG load, inspect, 4 KiB live round trip, then a 4 KiB-descriptor size sweep",
-   "result": "Gen3 x8 held 240/240 samples; 4 KiB host to DDR and back identical; sweep 16 MiB at 4 KiB descriptors (card figure omitted) h2c / c2h; AER and kernel log unchanged",
+   "result": "Gen3 x8 held 240/240 samples; 4 KiB host to DDR and back identical; sweep 16 MiB at 4 KiB descriptors 1,181 / 1,767 MB/s h2c / c2h; AER and kernel log unchanged",
    "evidence": [
     {
      "local_path": "<archive>",
@@ -83,7 +83,7 @@
    "label": "CONFIRMED",
    "image": "1HNa59",
    "what": "Same sweep after the 200 MHz data-mover streaming fix",
-   "result": "All sizes pass with identical data; 16 MiB with large descriptors reaches (card figure omitted)",
+   "result": "All sizes pass with identical data; 16 MiB with large descriptors reaches about 2.85 / 3.50 GB/s",
    "evidence": [
     {
      "local_path": "<archive>",
@@ -199,7 +199,7 @@
    "label": "CONFIRMED",
    "image": "0CzORQ",
    "what": "Both directions at once, 12 runs, both regions compared, card buffers in different or the same DDR bank",
-   "result": "12/12 data-correct. Per direction h2c / c2h: 4 KiB (card figure omitted); 1 MiB 1003-1097 (different bank), 785-851 (same bank). Nearly all stall is at the DDR fast path",
+   "result": "12/12 data-correct. Per direction h2c / c2h: 4 KiB 742/823 MB/s; 1 MiB 1003-1097 (different bank), 785-851 (same bank). Nearly all stall is at the DDR fast path",
    "interpretation": "INFERRED: the line arbiter alternates direction on every line, so the DRAM turns between read and write each time; under review",
    "evidence": [
     {
@@ -218,7 +218,7 @@
  "lessons": [
   {
    "label": "CONFIRMED",
-   "what": "Replacing Intel's AVMM DMA with our own engine gave timing margin at 250 MHz"
+   "what": "Intel's AVMM DMA at 250 MHz failed timing in every Gen3 build once our control logic was moved off the failing paths; replacing it with our own engine gave timing margin"
   },
   {
    "label": "CONFIRMED",

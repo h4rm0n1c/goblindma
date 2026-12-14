@@ -300,7 +300,7 @@ bytes” wording (`libvdma/vdma.h:101–105`).
 **INFERRED failure:** imported buffers/planes may have offsets or scatter
 segments unsuitable for this alignment; a mapped SG list is not guaranteed
 to be one contiguous IOVA. Prefetch hides descriptor latency, not those
-representation limits. At (card figure omitted), 4-KiB segments require about 1.46 million
+representation limits. At 6 GB/s, 4-KiB segments require about 1.46 million
 descriptors and CQEs per second per direction (INFERRED arithmetic): batch
 doorbells/interrupts and measure host CPU cost, not just FPGA bandwidth. Rounded C2H output can disclose stale DDR tail bytes
 or overrun an undersized destination if encoder length/capacity is unchecked.

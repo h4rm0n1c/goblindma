@@ -13,7 +13,7 @@ No build target programs the card.
 | Card image with GoblinDMA, DDR and PCIe | Not available | Not applicable | Builder not published |
 
 The card images in the records came from a private card-image builder.
-That builder reads inputs that this project cannot publish.
+That builder is not published.
 [LIMITATIONS.md](LIMITATIONS.md) describes the gap.
 The board reference repository records the platform services and the pins.
 

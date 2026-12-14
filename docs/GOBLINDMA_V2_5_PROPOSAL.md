@@ -4,7 +4,7 @@
 
 **INFERRED recommendation:** retain v1.5's ownership and recovery contract; replace line-by-line direction arbitration with buffered, bounded direction batches across the shared DDR service. Add reason counters before changing the datapath. The duplex collapse is **CONFIRMED on 0CzORQ**; turnaround is the leading, quantitatively supported explanation, **not yet a confirmed physical root cause**.
 
-**UNVERIFIED proposal, not implementation:** target (card figure omitted) in each direction with at least (card figure omitted) of concurrent encoder traffic. The conditional model predicts (card figure omitted) each. Until measured memory capacity justifies that profile, budget (card figure omitted) each, (card figure omitted) for the encoder, (card figure omitted) for other normal memory clients, and (card figure omitted) margin against the existing (card figure omitted) planning capacity. These are decimal GB/s; descriptors and storage use binary KiB/MiB.
+**UNVERIFIED proposal, not implementation:** target 4.0 GB/s in each direction with at least 0.97 GB/s of concurrent encoder traffic. The conditional model predicts 4.11–4.66 GB/s each. Until measured memory capacity justifies that profile, budget 2.4 GB/s each, 1.024 GB/s for the encoder, 0.256 GB/s for other normal memory clients, and 0.320 GB/s margin against the existing 6.4 GB/s planning capacity. These are decimal GB/s; descriptors and storage use binary KiB/MiB.
 
 **CONFIRMED scope of this work:** review, bounded text research and read-only calculations only. No hardware access, new simulation, Quartus build, programming, production-source change or existing-document update. v2/rev 2 remain parked; this proposal does not change the encoder's current scope. Whole-card obligations in [NEXT_STEPS](../LIMITATIONS.md) and [APPLICATION_PLATFORM](https://github.com/h4rm0n1c/x930613-board-reference/blob/main/docs/APPLICATION_PLATFORM.md), including leases, ECC, management, QSFP and recovery, remain acceptance requirements.
 
@@ -16,7 +16,7 @@
 | --- | --- |
 | **CONFIRMED, saved card logs:** `<archive>` | All 12 records report success; 16 MiB each direction, 524,288 total accepted 64-byte lines, 8,192 lease lookups. Three repetitions of each descriptor/placement combination. |
 | **CONFIRMED, saved card logs:** `.../20261116-goblindma-0CzORQ-ddr-stall-split/split.txt` | All 12 records report success; three repetitions of four descriptor sizes. Parsed each directional counter section separately, avoiding duplicate throughput/counter field names. |
-| **CONFIRMED, saved card logs:** `.../20261115-goblindma-v15-0CzORQ-load-run/speed.txt` | 36 successful sweep records, grouped by both transfer length and descriptor size. For 16 MiB transfers, medians are H2C 1221.6 / C2H (card figure omitted) at 4 KiB descriptors and (card figure omitted) at 16 MiB descriptors. Mixing shorter transfers into those groups changes the medians and is not a like-for-like comparison. |
+| **CONFIRMED, saved card logs:** `.../20261115-goblindma-v15-0CzORQ-load-run/speed.txt` | 36 successful sweep records, grouped by both transfer length and descriptor size. For 16 MiB transfers, medians are H2C 1221.6 / C2H 1956.0 MB/s at 4 KiB descriptors and 2850.2 / 3495.6 at 16 MiB descriptors. Mixing shorter transfers into those groups changes the medians and is not a like-for-like comparison. |
 | **CONFIRMED, source identity:** `build/catapult-diag.0CzORQ/SOURCE_MANIFEST.txt` | Current engine, channel, lease adapter, DDR fast path and EMIF command-stage hashes all match their recorded build hashes. This establishes those five source identities, not a clean Git-revision identity for the entire saved SOF. |
 | **CONFIRMED, build reference:** `build/catapult-diag.0CzORQ/project/catapult_diag.qsf` | References `build/ddr3-bist.SaBxbn/generated/synthesis/system.qip`; generated controller parameters and timing equations below were read there. No regeneration performed. |
 | **CONFIRMED, retained simulation output; physical interpretation INFERRED:** `build/goblindma-v2-rev2/trk-sim/ctl-results.txt` and `duplex-sim/RESULTS.txt` | Controller-only and composed engine simulations already exist. They omit the physical DRAM/PHY behavior; this work read them, did not rerun them. |
@@ -48,7 +48,7 @@
 
 ### 2.1 v1: a useful working transport, incomplete lifecycle and budget
 
-**CONFIRMED, source/review:** [SPEC](GOBLINDMA_SPEC.md), [ENGINE](GOBLINDMA_ENGINE.md), [EDGE](GOBLINDMA_EDGE.md), [CTRL](GOBLINDMA_CTRL.md), [HOST](GOBLINDMA_HOST.md) and [PLATFORM](GOBLINDMA_PLATFORM.md) establish the thin 250 MHz HIP edge, 200 MHz engine, 125 MHz control, explicit TLP framing, 32 tags, host rings and a leased DDR line interface. [The first review](GOBLINDMA_REVIEW.md) and [November 15 review](GOBLINDMA_REVIEW_2026-11-15.md) record the defects and subsequent fixes. Those choices made a useful, compact, debuggable transport; the working successor reaches (card figure omitted) on this card.
+**CONFIRMED, source/review:** [SPEC](GOBLINDMA_SPEC.md), [ENGINE](GOBLINDMA_ENGINE.md), [EDGE](GOBLINDMA_EDGE.md), [CTRL](GOBLINDMA_CTRL.md), [HOST](GOBLINDMA_HOST.md) and [PLATFORM](GOBLINDMA_PLATFORM.md) establish the thin 250 MHz HIP edge, 200 MHz engine, 125 MHz control, explicit TLP framing, 32 tags, host rings and a leased DDR line interface. [The first review](GOBLINDMA_REVIEW.md) and [November 15 review](GOBLINDMA_REVIEW_2026-11-15.md) record the defects and subsequent fixes. Those choices made a useful, compact, debuggable transport; the working successor reaches 2.85/3.50 GB/s on this card.
 
 **CONFIRMED, source and review:** its datapath serializes descriptor fetch, data and completion; H2C line supply is sparse, C2H had staging bubbles, and arbitration changes owner after each accepted line when both channels offer work. Critical lifecycle defects included premature/unacknowledged reset, quarantine loss, inadequate CQ validation and ignored unmap failure. The behavioral-DDR bench did not initially exercise the real lease/fault chain.
 
@@ -74,7 +74,7 @@
 
 **INFERRED, retained simulation:** its small first increment uses four-line turns and an eight-cycle idle limit on the existing sparse engine: about 2.35/2.36 GB/s for large descriptors and 1.16/1.64 for 4 KiB. A blind 64-line change was worse in that engine. This is evidence for staging the change, not for putting 64 into the old arbiter and expecting the final design's performance.
 
-**CONFIRMED, model limitations documented by rev 2:** the card comparison remains 18–23% optimistic for same-bank 1 MiB traffic. A different inferred host latency, 0.67 instead of 0.80 microseconds, improves one comparison while worsening another. Completion size, read latency and real DRAM effects remain incompletely observed. **INFERRED judgment:** retain the model as a hypothesis generator; do not present its (card figure omitted) as a reserved, whole-card guarantee.
+**CONFIRMED, model limitations documented by rev 2:** the card comparison remains 18–23% optimistic for same-bank 1 MiB traffic. A different inferred host latency, 0.67 instead of 0.80 microseconds, improves one comparison while worsening another. Completion size, read latency and real DRAM effects remain incompletely observed. **INFERRED judgment:** retain the model as a hypothesis generator; do not present its 5.39/5.39 GB/s as a reserved, whole-card guarantee.
 
 **CONFIRMED/INFERRED review findings carried into 2.5:** v1.5 `FEATURES[11:8]` is the usable MSI-vector count, so rev 2's proposed feature bit 8 would collide. A snapshot acknowledged in several clock domains is coherent per domain, not physically simultaneous. A multi-cycle packet push requires reserved space and a commit boundary; a claim that partial pushes cannot exist is insufficient. Summing downstream queue depths does not prove that a local response FIFO can never overflow. A wrapping epoch is not a substitute for transport drain. Each of these receives an explicit contract below.
 
@@ -85,7 +85,7 @@
 **CONFIRMED, installed sources and retained audit:** Quartus 25.1 includes `ip/altera/altera_pcie/altera_pcie_hip_256_avmm/example_design/sv/pcie_de_ep_dma_g3x8.qsys` and its integrated variant. [The native Gen3 audit](ENGINEERING_2026-11-04_AV1_DDR_DMA_GEN2_X8_TRIAL.md) records 256-bit, burst-capable read/write masters, a 160-bit command and 32-bit status stream per direction, and demo on-chip RAM. `dma_control` and `altpcieav_256_app` are soft logic around the hard HIP, not a proven high-efficiency DDR platform scheduler.
 
 
-**INFERRED decision:** reuse vendor HIP framing, transceiver configuration and memory timing references; do not restore the AVMM DMA as the proposed cure. Its separate engines/burst interfaces do not answer the DDR turn problem.
+**CONFIRMED, retained timing reports summarized in [LEAN_DMA](LEAN_DMA.md) and [PCIE_PARTITION_LOCK](PCIE_PARTITION_LOCK.md):** Intel's soft AVMM DMA dominated the failed 250 MHz paths (197 of the worst 200 paths in one seed; 16 of 21 failing paths in a later split). **INFERRED decision:** reuse vendor HIP framing, transceiver configuration and memory timing references; do not restore the AVMM DMA as the proposed cure. Its separate engines/burst interfaces do not answer the DDR turn problem and bring back a demonstrated timing problem.
 
 ### 3.2 Community evidence
 
@@ -99,7 +99,7 @@
 
 | Setting | Value / implication |
 | --- | --- |
-| **CONFIRMED source:** data and rate | 72 physical bits, 64 payload bits plus ECC; BL8; 512-bit AFI at 200 MHz, DDR clock 800 MHz, quarter-rate ratio 4. Payload peak (card figure omitted) is **INFERRED arithmetic**, not measured sustained bandwidth. |
+| **CONFIRMED source:** data and rate | 72 physical bits, 64 payload bits plus ECC; BL8; 512-bit AFI at 200 MHz, DDR clock 800 MHz, quarter-rate ratio 4. Payload peak 12.8 GB/s is **INFERRED arithmetic**, not measured sustained bandwidth. |
 | **CONFIRMED source:** geometry | One rank, eight banks, 16 row and 10 column bits. Row/bank/column address order; bank interleave occurs every 8 KiB of sequential payload. |
 | **CONFIRMED source:** scheduling | Lookahead depth 4, transaction-bank pointers 4, `CFG_REORDER_DATA=0`, burst merge disabled, starvation limit 10. `CFG_DATA_REORDERING_TYPE=INTER_BANK` exists but its feature is disabled by the enable bit. Lookahead/bank preparation must not be confused with enabled read/write data reordering. |
 | **CONFIRMED source:** capacity | Maximum pending read/write commands 32/16; read/write buffer address widths 7/6. These vendor-internal capacities do not enlarge an external response FIFO's safe credit limit. |
@@ -125,9 +125,9 @@ W -> R: CWL + BL/2 + max(tWTR,4) = 8 + 4 + 6 = 18 CK = 22.50 ns
 
 **INFERRED capacity bounds:** using the unrounded timings alone gives `128 B / (27*1.25 ns) = 3.793 GB/s` aggregate. Using generated-controller spacing gives `12.8/5 = 2.560 GB/s`. The retained controller simulation's 133 blocked AFI cycles per 1560-cycle refresh interval gives `2.560*(1-133/1560) = 2.342 GB/s`, or **1.171 GB/s per direction**. This periodic utilization approximation is not a PHY simulation.
 
-**CONFIRMED, saved measurements; comparison INFERRED:** other-bank large-descriptor runs are (card figure omitted) each, median 1.039. The median aggregate is 11.2% below the (card figure omitted) approximation; observed wall time is 6.157 AFI cycles/line versus predicted 5.466. About 0.69 cycles/line remain unexplained by that simple model. Same-bank median is another 20.1% lower than other-bank, with 7.702 wall cycles/line. tRP/tRCD and repeated row conflicts plausibly contribute, but stream drift prevents assigning a fixed same-bank penalty without traces.
+**CONFIRMED, saved measurements; comparison INFERRED:** other-bank large-descriptor runs are 1.003–1.097 GB/s each, median 1.039. The median aggregate is 11.2% below the 2.342 GB/s approximation; observed wall time is 6.157 AFI cycles/line versus predicted 5.466. About 0.69 cycles/line remain unexplained by that simple model. Same-bank median is another 20.1% lower than other-bank, with 7.702 wall cycles/line. tRP/tRCD and repeated row conflicts plausibly contribute, but stream drift prevents assigning a fixed same-bank penalty without traces.
 
-**INFERRED verdict:** the hypothesis survives the quantitative test and is the leading explanation for the large-descriptor collapse. It is not confirmed as the sole cause, and a tWTR-only calculation is inadequate. At 4 KiB the observed (card figure omitted) common aggregate is much worse than the saturated-alternation bound, while placement barely matters. Descriptor synchronization, sparse H2C supply and shared packet/control scheduling must remain in the explanation. Existing controller-in-the-loop simulations reproduce part of this, with the documented same-bank residual still open.
+**INFERRED verdict:** the hypothesis survives the quantitative test and is the leading explanation for the large-descriptor collapse. It is not confirmed as the sole cause, and a tWTR-only calculation is inadequate. At 4 KiB the observed 1.484 GB/s common aggregate is much worse than the saturated-alternation bound, while placement barely matters. Descriptor synchronization, sparse H2C supply and shared packet/control scheduling must remain in the explanation. Existing controller-in-the-loop simulations reproduce part of this, with the documented same-bank residual still open.
 
 ### 4.2 Refresh, leases and other candidates
 
@@ -180,13 +180,13 @@ W -> R: CWL + BL/2 + max(tWTR,4) = 8 + 4 + 6 = 18 CK = 22.50 ns
 
 ### 5.3 Encoder and whole-card bandwidth reservation
 
-**INFERRED planning input, not a measured encoder stream:** AV1 BUDGET, DDR traffic per frame (unpublished research) estimates 16.2 MB/frame at 60 fps, (card figure omitted). It includes approximately 3.11 MB/frame of host frame ingest, (card figure omitted). Internal encoder traffic excluding ingest is therefore (card figure omitted). This distinction prevents silently counting the same DDR write twice.
+**INFERRED planning input, not a measured encoder stream:** [AV1 BUDGET, DDR traffic per frame](https://github.com/h4rm0n1c/fpga-av1-encoder-research/blob/main/applications/av1/BUDGET.md) estimates 16.2 MB/frame at 60 fps, about 0.97 GB/s. It includes approximately 3.11 MB/frame of host frame ingest, about 0.187 GB/s. Internal encoder traffic excluding ingest is therefore about 0.78 GB/s. This distinction prevents silently counting the same DDR write twice.
 
-**UNVERIFIED conservative allocation:** reserve the full (card figure omitted) for encoder traffic, even if the DMA benchmark additionally counts frame ingest. Reserve (card figure omitted) for other normal memory clients. Unused reservations are borrowable. For product accounting with identified streams, charge frame ingest once to the encoder reservation; synthetic independent DMA plus the full reservation is the stronger stress test. Do not advertise the 0.97 as physical-card validation.
+**UNVERIFIED conservative allocation:** reserve the full 1.024 GB/s for encoder traffic, even if the DMA benchmark additionally counts frame ingest. Reserve 0.256 GB/s for other normal memory clients. Unused reservations are borrowable. For product accounting with identified streams, charge frame ingest once to the encoder reservation; synthetic independent DMA plus the full reservation is the stronger stress test. Do not advertise the 0.97 as physical-card validation.
 
 **UNVERIFIED service implementation:** use a 2000-AFI-cycle accounting epoch (10 microseconds), with 160 encoder lines and 40 other-client lines credited per epoch. Bound carried deficit to two epochs; group these commands with the current direction where possible. Guarantee these long-run rates only when queues are eligible and the measured healthy-controller service capacity meets the profile; expose reservation shortfall and longest service gap. Scheduling checks must cover bursty demand and deadline latency, not merely average GB/s. Mandatory retirement/calibration/fault actions have safety priority and can invalidate performance guarantees, with visible status.
 
-**INFERRED budget arithmetic:** the conservative profile consumes `2*2.4 + 1.024 + 0.256 = (card figure omitted)`; 0.320 remains against the existing (card figure omitted) sustainable planning assumption. The higher profile requires measured aggregate useful service of at least roughly (card figure omitted) to deliver (card figure omitted) each after the model's 2% margin. Neither profile establishes encoder latency suitability until a representative trace is tested.
+**INFERRED budget arithmetic:** the conservative profile consumes `2*2.4 + 1.024 + 0.256 = 6.080 GB/s`; 0.320 remains against the existing 6.4 GB/s sustainable planning assumption. The higher profile requires measured aggregate useful service of at least roughly 9.45 GB/s to deliver 4.0 GB/s each after the model's 2% margin. Neither profile establishes encoder latency suitability until a representative trace is tested.
 
 ### 5.4 Storage and resource budget
 
@@ -270,7 +270,7 @@ Gduplex_each = max(0, (Gddr - 1.024 - 0.256) * 0.98 / 2)
 
 **INFERRED single-direction targets, inherited packet model:** at 4 KiB descriptors, H2C about 5.2 GB/s for 64-byte completions or 6.2 for 128-byte completions; C2H about 6.3. These require continuous packet supply, descriptor prefetch, a one-line-per-AFI engine, adequate credits and low host latency. At 128-byte MPS, a 128-byte posted payload occupies five 256-bit HIP beats including header/padding, giving `128/(5*4 ns)=6.4 GB/s` before descriptor/control overhead. PCIe Gen3 x8 raw payload encoding capacity alone is not the application ceiling.
 
-**UNKNOWN:** achieved completion sizes, latency tail, post-fit FIFO layout, arbitration overhead under actual encoder traffic and final same-bank capacity. **UNVERIFIED acceptance target:** (card figure omitted) each with ≥(card figure omitted) encoder traffic, across supported contiguous placements and 4 KiB descriptors, with no correctness regression. If measured shared service cannot support this, publish the measured lower envelope and keep the conservative (card figure omitted) profile; do not silently remove encoder headroom or call the high profile accepted.
+**UNKNOWN:** achieved completion sizes, latency tail, post-fit FIFO layout, arbitration overhead under actual encoder traffic and final same-bank capacity. **UNVERIFIED acceptance target:** 4.0 GB/s each with ≥0.97 GB/s encoder traffic, across supported contiguous placements and 4 KiB descriptors, with no correctness regression. If measured shared service cannot support this, publish the measured lower envelope and keep the conservative 2.4/2.4 profile; do not silently remove encoder headroom or call the high profile accepted.
 
 ## 7. Acceptance plan
 
@@ -289,7 +289,7 @@ Gduplex_each = max(0, (Gddr - 1.024 - 0.256) * 0.98 / 2)
 | Integrity and recovery | Verify complete payloads with changing patterns/sequence tags, including host/card/page boundaries. Zero unexplained data errors, no new unaccounted PCIe/ECC faults, no premature mapping reuse or duplicate CQ. Repeat the 60-round reset pattern and add faults during each new stage and both producers. A later sustained ≥30-minute mixed-traffic run is a separate gate. |
 | Coexistence | Encoder frame/deadline results, page retirement, management latency, telemetry validity, QSFP operation and fault isolation retain their own acceptance scope. No production claim from a DMA-only benchmark. |
 
-**UNVERIFIED latency gate:** before the encoder coexistence run, its owner must supply or approve a maximum tolerated memory service gap. Until then report the full gap histogram and reservation shortfalls; average (card figure omitted) alone cannot certify encoder real-time behavior. This missing latency constraint does not block instrumentation or the scheduler's offline correctness work.
+**UNVERIFIED latency gate:** before the encoder coexistence run, its owner must supply or approve a maximum tolerated memory service gap. Until then report the full gap histogram and reservation shortfalls; average 0.97 GB/s alone cannot certify encoder real-time behavior. This missing latency constraint does not block instrumentation or the scheduler's offline correctness work.
 
 ## 8. Migration from v1.5
 
@@ -357,3 +357,36 @@ Gduplex_each = max(0, (Gddr - 1.024 - 0.256) * 0.98 / 2)
 
 **CONFIRMED skips:** no new Icarus/Verilator run, no Questa, no Quartus build, no `make check`, no card test. There is no production-code/build-flow change requiring the full regression; this proposal's implementation targets remain UNVERIFIED. Existing source/documents, factory artifacts, graph and encoder work were not edited by this task. Progress milestones and the initial tree status are under `build/goblindma-2.5/`.
 
+## Review against the Stratix V findings (coordinator, 2026-11-18)
+
+Read-only analysis of image `0CzORQ` (fit report, timing audit, register
+locations from `quartus_sta` on the saved netlist) against
+STRATIX_V_ROUTING_MODEL (not published: routing model derived from Quartus timing data, held pending legal review (Q5, clause 2.2.8)) and
+QUARTUS_HIDDEN_SETTINGS (not published: Quartus testing results, held pending Intel licence clause 2.2.8 review).
+
+| Check | Finding | Label | Consequence for 2.5 |
+|---|---|---|---|
+| Size | GoblinDMA 6,115 ALMs + DDR lease 510 = 3.8 % of the device | CONFIRMED (fit) | Batching and counters are small next to this |
+| Clocks | `coreclkout_hip` (GCLK1) and `afi_clk` (GCLK12) are global, PLL or HIP made; no register-divided clock in the DMA path | CONFIRMED (fit) | Nothing to change |
+| Placement | A compact vertical stack on the left: edge rows 34-64, engine 45-85, DDR lease 52-86, HPC II controller 77-105, PHY along the top edge; columns 1-50 | CONFIRMED (register locations) | Each hop is 10-20 rows, about 0.4-0.7 ns of routing by the model; distance is not the limit. Keep 2.5's batching logic in the lease/line-port area next to the controller |
+| Worst setup, `afi_clk` 200 MHz | Engine tag-program table `t_prog[18][2] -> t_prog[5][3]`: 7 logic levels, 4.58 ns, slack +0.383 ns | CONFIRMED (audit) | The only near-limit GoblinDMA path. 2.5 must not add logic to it; prefetch's extra cursors belong in separate registered stages |
+| M20K-sourced paths | 234 paths from RAM-block ports show -1.1 to -1.2 ns skew (RAM clock model); all logic-to-logic paths are within 0.3 ns; worst M20K-sourced slack +0.715 ns | CONFIRMED (audit) | Register every RAM output before decision logic, as now |
+| Worst hold, `afi_clk` | +0.029 ns inside Intel's HPC II controller, not GoblinDMA (worst GoblinDMA hold +0.055) | CONFIRMED (audit) | None |
+| `coreclkout` 250 MHz | Worst setup +0.593 ns, inside the HIP wrapper | CONFIRMED (audit) | Edge has margin |
+| PCIe HIP edge | Routing next to the unconfigured HIP X0 costs at most about 0.13 ns | CONFIRMED (probe) | None |
+| Settings | No Quartus setting beats seed variation | CONFIRMED (campaign) | Close timing by structure, not settings |
+| Floorplan with the encoder | GoblinDMA, the memory service and the DDR controller occupy the left third and top-left; the encoder's DDR clients must reach the controller at the top left | INFERRED | Place the encoder's DDR scheduler next to the lease; budget one or two register stages for clients on the right half at 150 MHz |
+
+### Addendum from the die map (2026-11-18)
+
+Found by looking at the placement map (`scripts/die-map.py`, served at
+`/die` on the status page) and then confirmed in the dump data.
+
+| Check | Finding | Label | Consequence |
+|---|---|---|---|
+| Second-tightest `afi_clk` path | Memory service `bad_map|pending_page` -> its M20K: +0.385 ns, 34 columns long. It is the longest core path in the image. `t_prog` (+0.383) is short but deep; this one is shallow but long | CONFIRMED (dump) | The 2.5 timing gate covers both paths. Fix by distance (a register midway, or keeping the RAM close), not by pipelining logic |
+| Memory-service RAM spread | Page map: 128 M20K over columns X47-87; page-owner tables: 128 over X5-57; rows 49-89 | CONFIRMED (dump) | RAM column count, not ALMs, drives the spread. The space east of X47 is not entirely free for the encoder. Consider smaller or closer tables when the encoder's DDR side is planned |
+| Top-left density | 55 % of fabric registers lie in X0-60, Y60-107, 13 % of the die (DDR PHY, sequencer, controller, memory service, DDR lease, engine) | CONFIRMED (dump) | DDR pins are fixed on that edge, so every encoder DDR client routes into this corner. The likeliest congestion point; not yet measured |
+
+The map shows registers and RAM, not combinational ALMs, so it understates
+how full an area is.
