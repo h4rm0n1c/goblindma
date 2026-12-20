@@ -11,7 +11,7 @@
 | GoblinDMA 3 | Simulation only |
 | Thin timing margin in some images | Later images met timing by small margins; see the records in `docs/` |
 | Shared DDR with an application client | The role port and its arbitration are simulated only in this release |
-| Partial reconfiguration interface | `libgoblindma` includes calls for an unpublished partial reconfiguration shell (BAR0 `0x8000`). They are tested against the cycle model only. With an image that has no such shell they return `-ENOTSUP` |
+| Partial reconfiguration interface | `libgoblindma` includes calls for the [partial reconfiguration shell](https://github.com/h4rm0n1c/x930613-pr-shell) (BAR0 `0x8000`). In this repository they are tested against the cycle model only. With an image that has no such shell they return `-ENOTSUP` |
 
 The design records keep superseded plans, such as version 2, as history.
 Their early statements can be obsolete.

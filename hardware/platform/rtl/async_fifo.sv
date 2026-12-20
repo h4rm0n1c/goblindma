@@ -38,6 +38,7 @@ module async_fifo #(
 );
     localparam integer DEPTH = 1 << DEPTH_LOG2;
     localparam integer P = DEPTH_LOG2 + 1;
+    (* preserve *) reg [P-1:0] rptr_gray;  // kept apart from rptr, as wptr_gray
 
     function automatic [P-1:0] bin2gray(input [P-1:0] b);
         bin2gray = b ^ (b >> 1);
@@ -105,7 +106,6 @@ module async_fifo #(
 
     // ---------------- read side ----------------
     reg [P-1:0] rptr;
-    (* preserve *) reg [P-1:0] rptr_gray;  // kept apart from rptr, as wptr_gray
     (* async_reg = "true" *) reg [P-1:0] wptr_gray_r1, wptr_gray_r2;
     reg [WIDTH-1:0] ram_q;
     reg ram_valid;

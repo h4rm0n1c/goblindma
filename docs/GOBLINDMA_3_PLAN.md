@@ -1,6 +1,6 @@
 # GoblinDMA 3: revision plan (draft for review, 2026-11-24)
 
-Status: **D done. A and F were tried on the card with test personas of the unpublished PR shell; those results are not part of this release. B and C are next.** Direction set by the user on 2026-11-24
+Status: **D done. A and F were tried on the card with test personas of the PR shell ([x930613-pr-shell](https://github.com/h4rm0n1c/x930613-pr-shell)); those results are not part of this release. B and C are next.** Direction set by the user on 2026-11-24
 ([lessons page](GOBLINDMA_LESSONS_2026-11.md), section 8): fix what GoblinDMA
 has, keep every gain, add no unnecessary complexity, keep logic light and
 fast, and use the card's speed, in particular **higher clocks**. GoblinDMA
@@ -170,8 +170,8 @@ approval one at a time, as now.
 
 ### F. Fast role clock (the higher-clock item)
 
-This item belongs to the unpublished PR shell. Its design notes and card
-results are not part of this release.
+This item belongs to the PR shell ([x930613-pr-shell](https://github.com/h4rm0n1c/x930613-pr-shell)). Its design notes
+and card results are not part of this release.
 
 ## 3. Not in this revision
 

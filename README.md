@@ -76,6 +76,7 @@ Every claim is in [VALIDATION.md](VALIDATION.md) with its context and sources.
 | Repository | Relation |
 | --- | --- |
 | [x930613-board-reference](https://github.com/h4rm0n1c/x930613-board-reference) | Board facts, platform services and safety rules |
+| [x930613-pr-shell](https://github.com/h4rm0n1c/x930613-pr-shell) | Partial reconfiguration shell that keeps GoblinDMA running while a role image loads (experimental, simulation release) |
 | [fpga-av1-encoder-research](https://github.com/h4rm0n1c/fpga-av1-encoder-research) | AV1 encoder research that uses GoblinDMA for frame transfer (experimental) |
 
 ## Documents

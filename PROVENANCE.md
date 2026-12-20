@@ -41,8 +41,9 @@ The engine RTL, the host library and the simulations do not depend on them.
 
 ## Partial reconfiguration interface
 
-`libgoblindma` includes calls for an unpublished partial reconfiguration shell.
-Those calls are tested against the cycle model only. This release contains no partial reconfiguration card result.
+`libgoblindma` includes calls for the partial reconfiguration shell, published separately as [x930613-pr-shell](https://github.com/h4rm0n1c/x930613-pr-shell).
+In this repository those calls are tested against the cycle model only.
+The shell repository holds its card results and states how its persona images were built.
 
 ## Withheld records
 
